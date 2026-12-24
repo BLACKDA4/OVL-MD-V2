@@ -15,11 +15,11 @@
     <a href="https://github.com/WhiskeySockets/Baileys">
         <img src="https://img.shields.io/badge/Baileys-Web%20API-orange?style=flat-square" alt="Using Baileys Web API" />
     </a>
-    <a href="https://github.com/Ainz-devs/OVL-MD-V2/stargazers">
-        <img src="https://img.shields.io/github/stars/Ainz-devs/OVL-MD-V2?style=flat-square" alt="Stars" />
+    <a href="https://github.com/BLACKDA4/OVL-MD-V2/stargazers">
+        <img src="https://img.shields.io/github/stars/BLACKDA4/OVL-MD-V2?style=flat-square" alt="Stars" />
     </a>
-    <a href="https://github.com/Ainz-devs/OVL-MD-V2/network/members">
-        <img src="https://img.shields.io/github/forks/Ainz-devs/OVL-MD-V2?style=flat-square" alt="Forks" />
+    <a href="https://github.com/BLACKDA4/OVL-MD-V2/network/members">
+        <img src="https://img.shields.io/github/forks/BLACKDA4/OVL-MD-V2?style=flat-square" alt="Forks" />
     </a>
 </p>
 
@@ -29,7 +29,7 @@
   <summary>🚀 Déploiement de OVL-MD-V2</summary>
 
 ### 🧬 Étape 1 : Fork du dépôt GitHub  
-[![Fork GitHub](https://img.shields.io/badge/Fork%20le%20Repo-100000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Ainz-devs/OVL-MD-V2/fork)
+[![Fork GitHub](https://img.shields.io/badge/Fork%20le%20Repo-100000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/BLACKDA4/OVL-MD-V2/fork)
 
 ---
 
@@ -48,7 +48,10 @@
 
 #### <img src="https://img.shields.io/badge/Heroku-430098?style=for-the-badge&logo=heroku&logoColor=white" height="28" />
 - Créez un compte : [Lien Heroku](https://signup.heroku.com/)
-- Déploiement rapide : [Déployer sur Heroku](https://dashboard.heroku.com/new?template=https://github.com/Ainz-devs/OVL-MD-V2)
+- Déploiement rapide : [Déployer sur Heroku](https://dashboard.heroku.com/new?template=https://github.com/BLACKDA4/OVL-MD-V2)
+
+#### <img src="https://img.shields.io/badge/Render-12100E?style=for-the-badge&logo=render&logoColor=white" height="28" />
+- Déploiement recommandé via le dépôt [`BLACKDA4/Dokerfile-ovl`](https://github.com/BLACKDA4/Dokerfile-ovl) : créez un **Web Service** depuis `Dockerfile`, puis renseignez les variables d'environnement ci-dessous (dont `SESSION_ID` et `NUMERO_OWNER`).
 
 #### <img src="https://img.shields.io/badge/Render-12100E?style=for-the-badge&logo=render&logoColor=white" height="28" />
 - Créez un compte : [Lien Render](https://dashboard.render.com/register)
@@ -56,7 +59,7 @@
 
 #### <img src="https://img.shields.io/badge/Koyeb-000000?style=for-the-badge&logo=koyeb&logoColor=white" height="28" />
 - Créez un compte : [Lien Koyeb](https://app.koyeb.com/auth/signup)
-- Déploiement rapide : [Déployer sur Koyeb](https://app.koyeb.com/deploy?type=git&name=ovl-md&repository=https%3A%2F%2Fgithub.com%2FAinz-devs%2FOVL-MD-V2&branch=main&builder=dockerfile&instance_type=free&env%5BPREFIXE%5D=.&env%5BNOM_OWNER%5D=Ainz&env%5BNUMERO_OWNER%5D=226xxxxxxxx&env%5BMODE%5D=public&env%5BSESSION_ID%5D=&env%5BSTICKER_PACK_NAME%5D=%E1%B4%8F%E1%B4%A0%CA%9F-%E1%B4%8D%E1%B4%85-%E1%B4%A0%F0%9D%9F%B8&env%5BSTICKER_AUTHOR_NAME%5D=%E1%B4%80%C9%AA%C9%B4%E1%B4%A2%F0%9F%94%85%E2%9C%A8&env%5BNOM_BOT%5D=%F0%9F%A4%96+OVL-MD+BOT+V2)
+- Déploiement rapide : [Déployer sur Koyeb](https://app.koyeb.com/deploy?type=git&name=ovl-md&repository=https%3A%2F%2Fgithub.com%2FBLACKDA4%2FOVL-MD-V2&branch=main&builder=dockerfile&instance_type=free&env%5BPREFIXE%5D=.&env%5BNOM_OWNER%5D=Ainz&env%5BNUMERO_OWNER%5D=226xxxxxxxx&env%5BMODE%5D=public&env%5BSESSION_ID%5D=&env%5BSTICKER_PACK_NAME%5D=%E1%B4%8F%E1%B4%A0%CA%9F-%E1%B4%8D%E1%B4%85-%E1%B4%A0%F0%9D%9F%B8&env%5BSTICKER_AUTHOR_NAME%5D=%E1%B4%80%C9%AA%C9%B4%E1%B4%A2%F0%9F%94%85%E2%9C%A8&env%5BNOM_BOT%5D=%F0%9F%A4%96+OVL-MD+BOT+V2)
 
 #### <img src="https://img.shields.io/badge/Panel-grey?style=for-the-badge&logo=windows-terminal&logoColor=white" height="28" />
 - Créez un serveur
@@ -93,7 +96,7 @@ const crashResetDelay = 30000;
 
 function setupProject() {
   if (!existsSync('ovl')) {
-    const clone = spawnSync('git', ['clone', 'https://github.com/Ainz-devs/OVL-MD-V2', 'ovl'], { stdio: 'inherit' });
+    const clone = spawnSync('git', ['clone', 'https://github.com/BLACKDA4/OVL-MD-V2', 'ovl'], { stdio: 'inherit' });
     if (clone.status !== 0) process.exit(1);
   }
 

@@ -5,9 +5,13 @@
   "main": "Ovl.js",
   "type": "commonjs",
   "scripts": {
-    "start": "pm2 start Ovl.js --attach --name ovl",
+    "start": "node Ovl.js",
+    "pm2": "pm2 start Ovl.js --attach --name ovl",
     "stop": "pm2 stop all",
     "Ovl": "node Ovl.js"
+  },
+  "engines": {
+    "node": ">=20"
   },
   "keywords": ["Ainz", "OVL-MD-V2", "Whatsapp", "Baileys", "Muti-device"],
   "author": "Ainz-devs",
