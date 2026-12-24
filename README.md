@@ -235,11 +235,20 @@ SESSION_ID=
 STICKER_PACK_NAME=ᴏᴠʟ-ᴍᴅ-ᴠ𝟸
 STICKER_AUTHOR_NAME=ᴀɪɴᴢ🔅✨
 NOM_BOT=🤖 OVL-MD BOT V2
+AI_PROVIDER=gemini
+AI_API_KEY=votre_cle_gemini_ou_openai
 ```
 
 </details>
 
 ---
+
+### 🤖 Chatbot & musique (correctifs)
+
+- **`.play` / `.song`** : la recherche YouTube utilise désormais `yt-dlp` (installé automatiquement par le `Dockerfile`), au lieu de l'ancienne API Vercel hors service. `.video`, `.yta`, `.ytv` utilisent le même moteur.
+- **`.chatbot on|off|pm|gc|all`** : active le chatbot ; les réponses sont générées par une IA actuelle.
+  - **Recommandé** : `AI_PROVIDER=gemini` + `AI_API_KEY=...` (ou `AI_PROVIDER=openai` + `AI_API_KEY=...`) → réponses illimitées.
+  - **Sans clé** : laissez `AI_API_KEY` vide → fallback gratuit Pollinations, limité à 1 réponse / 45 s par IP.
 
 ### 🌍 Rejoins la Communauté OVL
 

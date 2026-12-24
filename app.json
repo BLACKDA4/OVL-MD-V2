@@ -46,6 +46,16 @@
       "description": "Auteur du sticker",
       "value": "ᴀɪɴᴢ🔅✨",
       "required": false
+    },
+    "AI_PROVIDER": {
+      "description": "Fournisseur IA du chatbot (gemini, openai ou pollinations)",
+      "value": "gemini",
+      "required": false
+    },
+    "AI_API_KEY": {
+      "description": "Clé API Gemini/OpenAI (recommandée ; sans clé, fallback Pollinations limité à 1 réponse/45s)",
+      "value": "",
+      "required": false
     }
   },
   "formation": {
