@@ -4,22 +4,27 @@
  * Chatbot "agent" OVL-MD-V2.
  *
  * Backends (AI_PROVIDER) :
- *   - openrouter (défaut, recommandé) : clé gratuite sur https://openrouter.ai/keys
+ *   - openrouter (défaut) : clé gratuite sur https://openrouter.ai/keys
  *     -> modèles :free rapides + recherche web (openrouter:web_search)
- *     -> permet aussi de déclencher les commandes du bot via function calling
- *   - gemini / openai : clé directe
+ *   - gemini : clé gratuite Google AI Studio (https://aistudio.google.com/apikey)
+ *     -> API OpenAI-compatible de Gemini, function calling pour les commandes du bot
+ *   - openai / compatible : AI_BASE_URL + AI_API_KEY + AI_MODEL
  *   - pollinations : fallback sans clé (limité à 1 réponse / 45 s par IP)
+ *
+ * Tous les backends compatibles OpenAI permettent de déclencher les commandes
+ * du bot via function calling (run_bot_command).
  *
  * Variables d'env :
  *   AI_PROVIDER, AI_API_KEY, AI_MODEL, AI_SYSTEM_PROMPT, AI_ENABLE_TOOLS (défaut true)
  *   AI_BASE_URL (optionnel, endpoint compatible OpenAI)
  */
-const axios = require('axios');
 const { ChatbotConf } = require('../../DataBase/chatbot');
 const { cmd } = require('../../lib/ovlcmd');
 const {
   cleanValue,
-  getOpenRouterKey,
+  getProvider,
+  getApiKey,
+  getConfiguredModel,
   getCandidateModels,
   classifyError,
   openRouterChat,
@@ -27,11 +32,8 @@ const {
   pollinationsChat,
 } = require('../../lib/ai');
 
-const PROVIDER = (cleanValue(process.env.AI_PROVIDER) || 'openrouter').toLowerCase();
-const DEFAULT_MODEL = PROVIDER === 'openrouter'
-  ? 'nvidia/nemotron-3.5-lightning:free'
-  : PROVIDER === 'gemini' ? 'gemini-2.0-flash' : 'gpt-4o-mini';
-const AI_MODEL = cleanValue(process.env.AI_MODEL) || DEFAULT_MODEL;
+const PROVIDER = getProvider();
+const AI_MODEL = getConfiguredModel();
 const ENABLE_TOOLS = process.env.AI_ENABLE_TOOLS !== 'false';
 const SYSTEM_PROMPT = process.env.AI_SYSTEM_PROMPT ||
   "Tu es OVL, l'assistant WhatsApp de OVL-MD-V2. Tu réponds en français, de façon naturelle, concise et rapide (2 à 5 phrases maximum). Utilise les outils disponibles quand c'est utile (recherche web pour l'actualité, commandes du bot pour la musique, la météo, etc.).";
@@ -55,7 +57,7 @@ const histories = new Map();
 const HISTORY_LIMIT = 8;
 let lastPollinationsAt = 0;
 
-console.log(`[Chatbot] Config: provider=${PROVIDER}, model=${AI_MODEL}, tools=${ENABLE_TOOLS ? 'on' : 'off'}, clé=${getOpenRouterKey() ? `oui (${getOpenRouterKey().length} car.)` : 'non'}`);
+console.log(`[Chatbot] Config: provider=${PROVIDER}, model=${AI_MODEL}, tools=${ENABLE_TOOLS ? 'on' : 'off'}, clé=${getApiKey() ? `oui (${getApiKey().length} car.)` : 'non'}`);
 
 function historyKey(jid, userJid) {
   return `${jid}::${userJid}`;
@@ -136,18 +138,26 @@ const WANTS_WEB = /\b(actu|actualit[eé]|nouvelle|nouvelles|aujourd'?hui|hier|20
 
 function buildAgentTools({ useWeb = false, useTools = true } = {}) {
   const tools = [];
-  if (useWeb) tools.push(WEB_TOOL);
+  // Le tool de recherche web OpenRouter n'est valide que sur OpenRouter.
+  if (useWeb && PROVIDER === 'openrouter') tools.push(WEB_TOOL);
   if (useTools && ENABLE_TOOLS) tools.push(BOT_TOOL);
   return tools;
 }
 
+function buildSystemPrompt({ useWeb = false } = {}) {
+  if (useWeb && PROVIDER !== 'openrouter') {
+    return SYSTEM_PROMPT + " L'utilisateur pose une question d'actualité : avant de répondre, utilise run_bot_command avec la commande google (ou search) pour vérifier les informations récentes.";
+  }
+  return SYSTEM_PROMPT;
+}
+
 /**
- * Boucle agent (function calling) sur un modèle OpenRouter.
+ * Boucle agent (function calling) sur le fournisseur configuré.
  * Retourne le texte final ; lève une erreur classifiable (404 tool use, auth...).
  */
-async function openRouterOnce(model, messages, jid, sock, ctx, { useWeb = false, useTools = true, maxTokens = 1200, timeout = 25000 } = {}) {
+async function agentOnce(model, messages, jid, sock, ctx, { useWeb = false, useTools = true, maxTokens = 1200, timeout = 25000 } = {}) {
   const tools = buildAgentTools({ useWeb, useTools });
-  const convo = [{ role: 'system', content: SYSTEM_PROMPT }, ...messages];
+  const convo = [{ role: 'system', content: buildSystemPrompt({ useWeb }) }, ...messages];
   let finalText = '';
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
@@ -158,7 +168,7 @@ async function openRouterOnce(model, messages, jid, sock, ctx, { useWeb = false,
       maxTokens,
       temperature: 0.7,
       timeout,
-      key: getOpenRouterKey(),
+      key: getApiKey(),
     });
     const content = res.content;
     const reasoning = res.reasoning;
@@ -169,8 +179,9 @@ async function openRouterOnce(model, messages, jid, sock, ctx, { useWeb = false,
       break;
     }
 
-    // Conserver le message assistant exact (avec ses tool_calls) dans la conversation
-    convo.push({ ...res.message, role: 'assistant' });
+    // Conserver le message assistant exact (avec ses tool_calls) dans la conversation,
+    // sans champs propriétaires (reasoning_content...) que certains fournisseurs refusent.
+    convo.push({ role: 'assistant', content: res.message?.content ?? null, tool_calls: toolCalls });
     for (const call of toolCalls) {
       let result = '';
       const fnName = call.function?.name;
@@ -181,7 +192,7 @@ async function openRouterOnce(model, messages, jid, sock, ctx, { useWeb = false,
       } else {
         result = 'Outil inconnu.';
       }
-      convo.push({ role: 'tool', tool_call_id: call.id, name: fnName, content: truncateToolResult(result) });
+      convo.push({ role: 'tool', tool_call_id: call.id, content: truncateToolResult(result) });
     }
   }
 
@@ -193,7 +204,7 @@ async function openRouterOnce(model, messages, jid, sock, ctx, { useWeb = false,
       maxTokens: 900,
       temperature: 0.7,
       timeout: 20000,
-      key: getOpenRouterKey(),
+      key: getApiKey(),
     });
     finalText = res.text;
   }
@@ -211,14 +222,14 @@ function summarizeAttempt(attempt) {
 }
 
 /**
- * Chaîne OpenRouter :
- * 1) modèles avec outils autorisés + recherche web si nécessaire
+ * Chaîne agent (chatbot) :
+ * 1) modèles avec outils autorisés + recherche web (si OpenRouter et nécessaire)
  * 2) sur 404 "tool use", retente immédiatement le même modèle sans outils
- * 3) secours sans outils sur les autres modèles gratuits (liste live + statiques)
- * 4) fallback Pollinations (avec cooldown)
+ * 3) secours sans outils sur les autres modèles (liste live + statiques)
+ * 4) fallback Pollinations (avec cooldown de 45 s)
  */
 async function askOpenRouter(messages, jid, sock, ctx) {
-  const key = getOpenRouterKey();
+  const key = getApiKey();
   const attempts = [];
   let lastErr = null;
   let lastInfo = null;
@@ -234,9 +245,9 @@ async function askOpenRouter(messages, jid, sock, ctx) {
   if (ENABLE_TOOLS) {
     for (const model of candidates.slice(0, 3)) {
       try {
-        const text = await openRouterOnce(model, messages, jid, sock, ctx, { useWeb: wantsWeb });
+        const text = await agentOnce(model, messages, jid, sock, ctx, { useWeb: wantsWeb });
         if (text) {
-          console.log(`[Chatbot] Réponse via ${model} (outils${wantsWeb ? ' + web' : ''})`);
+          console.log(`[Chatbot] Réponse via ${model} (outils${wantsWeb && PROVIDER === 'openrouter' ? ' + web' : ''})`);
           return text;
         }
         attempts.push({ model, tools: true, empty: true });
@@ -248,20 +259,20 @@ async function askOpenRouter(messages, jid, sock, ctx) {
         console.warn(`[Chatbot] Échec agent ${model}: HTTP ${lastInfo.status || '?'} ${lastInfo.detail.slice(0, 200)}`);
         if (lastInfo.auth || lastInfo.quota) break;
 
-        // 404 "No endpoints found that support tool use" : retenter le même modèle sans outils
+        // 404 "No endpoints found that support tool use" ou outils refusés : retenter le même modèle sans outils
         if (lastInfo.toolUnsupported) {
           triedPlain.push(model);
           try {
             const res = await openRouterChat({
               model,
-              messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
+              messages: [{ role: 'system', content: buildSystemPrompt({ useWeb: wantsWeb }) }, ...messages],
               maxTokens: 900,
               temperature: 0.7,
               timeout: 20000,
               key,
             });
             if (res.text) {
-              console.log(`[Chatbot] Réponse via ${model} (sans outils, après 404 tool use)`);
+              console.log(`[Chatbot] Réponse via ${model} (sans outils, après refus des outils)`);
               return res.text;
             }
             attempts.push({ model, tools: false, empty: true });
@@ -278,7 +289,7 @@ async function askOpenRouter(messages, jid, sock, ctx) {
     }
   }
 
-  // 2) Secours sans outils sur les autres modèles gratuits (liste live + statiques)
+  // 2) Secours sans outils sur les autres modèles (liste live + statiques)
   if (!(lastInfo && (lastInfo.auth || lastInfo.quota))) {
     try {
       const res = await chatText([{ role: 'system', content: SYSTEM_PROMPT }, ...messages], {
@@ -334,39 +345,10 @@ async function askOpenRouter(messages, jid, sock, ctx) {
   throw finalErr;
 }
 
-async function askGemini(messages) {
-  const key = getOpenRouterKey();
-  const model = cleanValue(process.env.AI_MODEL) || 'gemini-2.0-flash';
-  const contents = messages.map((m) => ({
-    role: m.role === 'assistant' ? 'model' : 'user',
-    parts: [{ text: m.content }],
-  }));
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
-  const res = await axios.post(url, {
-    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-    contents,
-  }, { timeout: 25000 });
-  return (res.data?.candidates?.[0]?.content?.parts || [])
-    .map((p) => p.text || '')
-    .join('')
-    .trim();
-}
-
-async function askOpenAI(messages) {
-  const key = getOpenRouterKey();
-  const model = cleanValue(process.env.AI_MODEL) || 'gpt-4o-mini';
-  const res = await axios.post(
-    'https://api.openai.com/v1/chat/completions',
-    { model, messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages] },
-    { headers: { Authorization: `Bearer ${key}` }, timeout: 25000 }
-  );
-  return (res.data?.choices?.[0]?.message?.content || '').trim();
-}
-
 async function askPollinations(messages) {
   const wait = POLLINATIONS_COOLDOWN_MS - (Date.now() - lastPollinationsAt);
   if (wait > 0) {
-    return `⏳ Mode gratuit limité à 1 réponse / 45 s (${Math.ceil(wait / 1000)} s). Ajoute une clé OpenRouter gratuite (AI_API_KEY) pour un chatbot rapide et illimité-ish.`;
+    return `⏳ Mode gratuit limité à 1 réponse / 45 s (${Math.ceil(wait / 1000)} s). Ajoute une clé IA gratuite (AI_API_KEY) pour un chatbot rapide.`;
   }
   const text = await pollinationsChat([{ role: 'system', content: SYSTEM_PROMPT }, ...messages], { timeout: 30000 });
   lastPollinationsAt = Date.now();
@@ -374,12 +356,8 @@ async function askPollinations(messages) {
 }
 
 async function generateReply(messages, jid, sock, ctx) {
-  if (PROVIDER === 'openrouter' && getOpenRouterKey()) return askOpenRouter(messages, jid, sock, ctx);
   if (PROVIDER === 'pollinations') return askPollinations(messages);
-  if (getOpenRouterKey()) {
-    if (PROVIDER === 'openai') return askOpenAI(messages);
-    return askGemini(messages);
-  }
+  if (getApiKey()) return askOpenRouter(messages, jid, sock, ctx);
   return askPollinations(messages);
 }
 
@@ -444,12 +422,12 @@ async function chatbot(
       console.error('[Chatbot] Tentatives:', err.attempts.map(summarizeAttempt).join(' || ').slice(0, 1500));
     }
     try {
-      if (status === 402) return await repondre('⚠️ Quota IA atteint (OpenRouter). Vérifie le solde ou la limite gratuite :free (50 req/jour).');
+      if (status === 402) return await repondre('⚠️ Quota IA atteint. Vérifie le solde ou la limite gratuite de ton fournisseur IA.');
       if (status === 401 || status === 403) return await repondre('⚠️ Clé IA invalide (AI_API_KEY) ou modèle non autorisé.');
       if (status === 429) return await repondre('⏳ Trop de requêtes IA, réessaie dans quelques secondes.');
       if (status === 404) {
         return await repondre(
-          `⚠️ Aucun modèle IA gratuit disponible pour le moment (404).${detail ? `\nDétail : ${detail.slice(0, 180)}` : ''}\nRéessaie dans un instant ou vérifie AI_MODEL / AI_API_KEY.`
+          `⚠️ Aucun modèle IA disponible pour le moment (404).${detail ? `\nDétail : ${detail.slice(0, 180)}` : ''}\nRéessaie dans un instant ou vérifie AI_MODEL / AI_API_KEY.`
         );
       }
       return await repondre(`⚠️ Le chatbot IA est momentanément indisponible (${status || err?.code || 'erreur réseau'}).${detail ? `\nDétail : ${detail.slice(0, 180)}` : ''} Réessaie dans un instant.`);

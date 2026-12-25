@@ -54,17 +54,17 @@
       "required": false
     },
     "AI_PROVIDER": {
-      "description": "Fournisseur IA du chatbot (openrouter recommandé, gemini, openai, pollinations)",
+      "description": "Fournisseur IA du chatbot : gemini (clé gratuite AI Studio), openrouter, openai, pollinations",
       "value": "openrouter",
       "required": false
     },
     "AI_API_KEY": {
-      "description": "Clé API (gratuite sur openrouter.ai/keys pour les modèles :free + recherche web)",
+      "description": "Clé API du fournisseur (Gemini: aistudio.google.com/apikey — OpenRouter: openrouter.ai/keys)",
       "value": "",
       "required": false
     },
     "AI_MODEL": {
-      "description": "Modèle IA du chatbot (défaut: nvidia/nemotron-3.5-lightning:free sur OpenRouter)",
+      "description": "Modèle IA imposé (vide = choix auto dans la liste live ; ex. gemini-flash-lite-latest ou nvidia/nemotron-3.5-lightning:free)",
       "value": "",
       "required": false
     },
@@ -79,8 +79,8 @@
       "required": false
     },
     "AI_BASE_URL": {
-      "description": "Endpoint compatible OpenAI (défaut: https://openrouter.ai/api/v1)",
-      "value": "https://openrouter.ai/api/v1",
+      "description": "Endpoint compatible OpenAI (vide = OpenRouter, ou l'API OpenAI-compatible Gemini si AI_PROVIDER=gemini)",
+      "value": "",
       "required": false
     },
     "YTDLP_COOKIES": {

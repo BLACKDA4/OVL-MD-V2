@@ -238,6 +238,10 @@ NOM_BOT=🤖 OVL-MD BOT V2
 AI_PROVIDER=openrouter
 AI_API_KEY=sk-or-v1-xxxx
 AI_MODEL=nvidia/nemotron-3.5-lightning:free
+# Alternative Gemini (clé gratuite sur https://aistudio.google.com/apikey) :
+# AI_PROVIDER=gemini
+# AI_API_KEY=AQ....
+# AI_MODEL=gemini-flash-lite-latest
 AI_ENABLE_TOOLS=true
 # Optionnel (YouTube sur Render) :
 # YTDLP_COOKIES=
@@ -259,29 +263,30 @@ AI_ENABLE_TOOLS=true
     3. **Secours Piped/Cobalt** : le bot bascule automatiquement sur Piped (`api.piped.private.coffee` par défaut, ou `PIPED_API_URL=https://votre-api-piped` pour une instance auto-hébergée) et, si configuré, sur Cobalt (`COBALT_API_URL` + éventuel `COBALT_API_KEY`). Certaines vidéos ne sont pas extractibles par ces secours ; les cookies restent la solution la plus fiable sur Render.
     4. `YTDLP_FORCE_IPV4=true` peut aider si l'IPv6 du serveur est signalée ; `YTDLP_DEBUG=true` affiche le détail des erreurs dans les logs Render.
 - **`.chatbot on|off|pm|gc|all`** : active le chatbot **agent** :
-  - **Configuration recommandée** : créez une clé **gratuite** sur [openrouter.ai/keys](https://openrouter.ai/keys), puis `AI_PROVIDER=openrouter` + `AI_API_KEY=sk-or-v1-...`.
-    Modèle par défaut : `nvidia/nemotron-3.5-lightning:free` (rapide, 20 req/min et 50 req/jour gratuitement sans achat de crédits). La liste des modèles gratuits est récupérée dynamiquement (`/models`) avec une liste statique de secours ; configurable via `AI_MODEL`.
-  - **Correction des erreurs 404** : quand OpenRouter répond `No endpoints found that support tool use`, le bot retente immédiatement **le même modèle sans outils**, puis essaie les autres modèles gratuits un par un (liste live + secours), et bascule enfin sur Pollinations. Les logs Render `[Chatbot]` indiquent chaque modèle/statut/erreur pour diagnostiquer.
-  - **Recherche & actualité** : l'agent dispose de l'outil de recherche web `openrouter:web_search` → il peut répondre sur l'actualité et faire des recherches en direct.
+  - **Configuration recommandée** : deux fournisseurs gratuits au choix via `AI_PROVIDER` et la même clé `AI_API_KEY` :
+    - **Gemini** (`AI_PROVIDER=gemini`) : clé **gratuite** sur [aistudio.google.com/apikey](https://aistudio.google.com/apikey) (commence souvent par `AQ.` ou `AIza...`). Le bot utilise l'API OpenAI-compatible de Google (`https://generativelanguage.googleapis.com/v1beta/openai`) et choisit automatiquement un modèle disponible dans la liste live `/models` (défaut rapide : `gemini-flash-lite-latest`, surchargeable via `AI_MODEL`). Les anciens modèles (`gemini-2.0-flash`, `gemini-2.5-flash`…) peuvent renvoyer 404 pour les nouveaux comptes : le bot passe au suivant sans bloquer.
+    - **OpenRouter** (`AI_PROVIDER=openrouter`) : clé **gratuite** sur [openrouter.ai/keys](https://openrouter.ai/keys). Modèle par défaut : `nvidia/nemotron-3.5-lightning:free` (rapide, 20 req/min et 50 req/jour gratuitement sans achat de crédits). La liste des modèles gratuits est récupérée dynamiquement (`/models`) avec une liste statique de secours ; configurable via `AI_MODEL`.
+  - **Correction des erreurs 404** : quand le fournisseur répond `No endpoints found that support tool use` ou refuse les outils, le bot retente immédiatement **le même modèle sans outils**, puis essaie les autres modèles (liste live + secours), et bascule enfin sur Pollinations. Les logs Render `[Chatbot]` indiquent chaque modèle/statut/erreur pour diagnostiquer.
+  - **Recherche & actualité** : sur OpenRouter, l'agent dispose de l'outil de recherche web `openrouter:web_search`. Sur Gemini, il passe par les commandes `google` / `search` via `run_bot_command` pour vérifier les informations récentes.
   - **Déclenchement des commandes** : via function calling, l'IA peut lancer elle-même les commandes autorisées (`play`, `meteo`, `wiki`, `google`, `img`, `lyrics`, `translate`, `ping`, etc.) et reformuler le résultat. Les commandes Owner/Admin sont exclues par liste blanche.
   - **Sans clé** : fallback Pollinations gratuit, limité à 1 réponse / 45 s par IP.
-  - Désactiver les outils : `AI_ENABLE_TOOLS=false`. Endpoint compatible OpenAI personnalisé : `AI_BASE_URL` (défaut `https://openrouter.ai/api/v1`).
+  - Désactiver les outils : `AI_ENABLE_TOOLS=false`. Endpoint compatible OpenAI personnalisé : `AI_BASE_URL` (défaut : OpenRouter, ou l'API Gemini si `AI_PROVIDER=gemini`).
 
 ### 🧠 Commandes IA (`.gpt`, `.copilot`, `.gemini`, `.llama`, `.claude`, `.blackbox`, `.dalle`)
 
-Toutes les commandes IA utilisent désormais **OpenRouter** avec des **modèles gratuits** et la même clé `AI_API_KEY` (plus aucun endpoint tiers mort) :
+Toutes les commandes IA passent par le module partagé `lib/ai.js` et le fournisseur configuré (`AI_PROVIDER` + `AI_API_KEY`) : liste live des modèles, repli automatique sur les autres modèles disponibles puis Pollinations.
 
-| Commande | Modèle gratuit par défaut | Spécificité |
+| Commande | Rôle | Modèle par défaut (OpenRouter / Gemini) |
 |---|---|---|
-| `.gpt` | `nvidia/nemotron-3.5-lightning:free` | rapide |
-| `.copilot` | `google/gemma-4-31b-it:free` | polyvalent |
-| `.gemini` | `google/gemma-4-26b-a4b-it:free` | Gemini via OpenRouter |
-| `.llama` | `liquid/lfm-3-1.7b:free` | léger |
-| `.claude` | `z-ai/glm-5.3:free` | réponses longues |
-| `.blackbox` | `nvidia/nemotron-3-ultra-550b-a55b:free` | **recherche web** (`openrouter:web_search`) |
-| `.dalle` | Pollinations Image | génération d'image sans clé |
+| `.gpt` | réponse rapide | `nvidia/nemotron-3.5-lightning:free` / `gemini-flash-lite-latest` |
+| `.copilot` | question polyvalente | `google/gemma-4-31b-it:free` / `gemini-flash-lite-latest` |
+| `.gemini` | question Gemini | `google/gemma-4-26b-a4b-it:free` / `gemini-flash-lite-latest` |
+| `.llama` | modèle léger | `liquid/lfm-3-1.7b:free` / `gemini-flash-lite-latest` |
+| `.claude` | réponses longues | `z-ai/glm-5.3:free` / `gemini-3.8-flash` |
+| `.blackbox` | recherche web | `nvidia/nemotron-3-ultra-550b-a55b:free` (outil web OpenRouter) / `gemini-3.8-flash` |
+| `.dalle` | image | Pollinations Image (sans clé) |
 
-Chaque modèle est surchargeable par `AI_MODEL_GPT`, `AI_MODEL_COPILOT`, etc. Un basculement automatique vers les modèles gratuits de secours et Pollinations (et une reprise sans outils en cas de 404 « tool use ») est intégré via le module partagé `lib/ai.js`.
+Chaque modèle est surchargeable par `AI_MODEL_GPT`, `AI_MODEL_COPILOT`, etc. Un basculement automatique vers les modèles de secours et Pollinations (et une reprise sans outils en cas de refus des outils) est intégré via `lib/ai.js`.
 
 ### 🔐 Sécurité
 

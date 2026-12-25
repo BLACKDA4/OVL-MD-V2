@@ -2,16 +2,23 @@
 
 const axios = require('axios');
 const { ovlcmd } = require('../lib/ovlcmd');
-const { chatText, classifyError, cleanValue } = require('../lib/ai');
+const { chatText, classifyError, cleanValue, getProvider, defaultModelFor } = require('../lib/ai');
 
-// Modèles gratuits OpenRouter (clé gratuite sur https://openrouter.ai/keys)
+// Modèles par défaut selon le fournisseur configuré (surchargables via AI_MODEL_<COMMANDE>).
+const PROVIDER = getProvider();
+const FAST = PROVIDER === 'gemini'
+  ? defaultModelFor('gemini')
+  : PROVIDER === 'openai' ? defaultModelFor('openai') : 'nvidia/nemotron-3.5-lightning:free';
+const SMART = PROVIDER === 'gemini'
+  ? 'gemini-3.8-flash'
+  : PROVIDER === 'openai' ? 'gpt-4o' : 'z-ai/glm-5.3:free';
 const MODELS = {
-  gpt: cleanValue(process.env.AI_MODEL_GPT) || 'nvidia/nemotron-3.5-lightning:free',
-  copilot: cleanValue(process.env.AI_MODEL_COPILOT) || 'google/gemma-4-31b-it:free',
-  gemini: cleanValue(process.env.AI_MODEL_GEMINI) || 'google/gemma-4-26b-a4b-it:free',
-  llama: cleanValue(process.env.AI_MODEL_LLAMA) || 'liquid/lfm-3-1.7b:free',
-  claude: cleanValue(process.env.AI_MODEL_CLAUDE) || 'z-ai/glm-5.3:free',
-  blackbox: cleanValue(process.env.AI_MODEL_BLACKBOX) || 'nvidia/nemotron-3-ultra-550b-a55b:free',
+  gpt: cleanValue(process.env.AI_MODEL_GPT) || FAST,
+  copilot: cleanValue(process.env.AI_MODEL_COPILOT) || (PROVIDER === 'gemini' ? FAST : 'google/gemma-4-31b-it:free'),
+  gemini: cleanValue(process.env.AI_MODEL_GEMINI) || (PROVIDER === 'gemini' ? FAST : 'google/gemma-4-26b-a4b-it:free'),
+  llama: cleanValue(process.env.AI_MODEL_LLAMA) || (PROVIDER === 'gemini' ? FAST : 'liquid/lfm-3-1.7b:free'),
+  claude: cleanValue(process.env.AI_MODEL_CLAUDE) || SMART,
+  blackbox: cleanValue(process.env.AI_MODEL_BLACKBOX) || (PROVIDER === 'gemini' ? SMART : 'nvidia/nemotron-3-ultra-550b-a55b:free'),
 };
 
 const SYSTEM = 'Tu es OVL, un assistant francophone utile, précis et concis. Réponds en français.';
@@ -27,7 +34,10 @@ async function generate(jid, sock, ctx, key, extra = {}) {
   const prompt = getPrompt(ctx);
   if (!prompt) return ctx.repondre(`❌ Donne un texte à envoyer à *${key}*.`);
   if (!cleanValue(process.env.AI_API_KEY)) {
-    return ctx.repondre('⚠️ `AI_API_KEY` non configurée. Crée une clé gratuite sur https://openrouter.ai/keys et ajoute-la aux variables d’environnement Render.');
+    const aide = PROVIDER === 'gemini'
+      ? 'Crée une clé gratuite sur https://aistudio.google.com/apikey'
+      : 'Crée une clé gratuite sur https://openrouter.ai/keys';
+    return ctx.repondre(`⚠️ \`AI_API_KEY\` non configurée. ${aide} et ajoute-la aux variables d’environnement Render.`);
   }
   try {
     await ctx.repondre(`⏳ *${key}* réfléchit...`);
@@ -50,7 +60,7 @@ async function generate(jid, sock, ctx, key, extra = {}) {
     if (Array.isArray(e?.attempts) && e.attempts.length) {
       console.error('[Ia:' + key + '] Tentatives:', JSON.stringify(e.attempts).slice(0, 1200));
     }
-    if (info.status === 402) return ctx.repondre('⚠️ Quota IA atteint (limite :free 50 req/jour ou solde OpenRouter).');
+    if (info.status === 402) return ctx.repondre('⚠️ Quota IA atteint. Vérifie le solde ou la limite gratuite de ton fournisseur IA.');
     if (info.status === 401 || info.status === 403) return ctx.repondre('⚠️ Clé AI_API_KEY invalide.');
     if (info.status === 429) return ctx.repondre('⏳ Trop de requêtes IA, réessaie dans quelques secondes.');
     return ctx.repondre(`❌ Erreur IA (${info.status || e.code || 'réseau'}). Réessaie dans un instant.`);
@@ -58,10 +68,10 @@ async function generate(jid, sock, ctx, key, extra = {}) {
 }
 
 for (const [name, desc, extra] of [
-  ['gpt', 'Génère une réponse avec un modèle GPT gratuit (OpenRouter)', {}],
-  ['copilot', 'Pose une question à un modèle IA rapide (Gemma)', {}],
-  ['gemini', 'Pose une question à Gemini (via OpenRouter)', {}],
-  ['llama', 'Pose une question à Llama / LFM (via OpenRouter)', {}],
+  ['gpt', 'Génère une réponse avec un modèle IA rapide', {}],
+  ['copilot', 'Pose une question à un modèle IA rapide', {}],
+  ['gemini', 'Pose une question à Gemini / au modèle IA configuré', {}],
+  ['llama', 'Pose une question à un modèle IA léger', {}],
   ['claude', 'Génère une réponse détaillée avec un modèle avancé', { max_tokens: 1400 }],
   ['blackbox', 'Recherche et répond avec accès au web en direct', { web: true, max_tokens: 1200 }],
 ]) {
