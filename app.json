@@ -109,7 +109,7 @@
       "required": false
     },
     "INVIDIOUS_API_URL": {
-      "description": "Instance(s) Invidious de secours pour YouTube, utilisées sans clé quand yt-dlp est bloqué (URLs séparées par des virgules ; défaut : yt.chocolatemoo53.com)",
+      "description": "Instance(s) Invidious de secours pour YouTube, utilisées sans clé quand yt-dlp est bloqué (URLs séparées par des virgules ; défaut : invidious.darkness.services, puis yt.chocolatemoo53.com)",
       "value": "",
       "required": false
     },

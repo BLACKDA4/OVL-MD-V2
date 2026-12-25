@@ -246,7 +246,7 @@ AI_ENABLE_TOOLS=true
 # Optionnel (YouTube sur Render) :
 # YTDLP_COOKIES=
 # YTDLP_PROXY=
-# INVIDIOUS_API_URL=   # optionnel, instance Invidious de secours (défaut: https://yt.chocolatemoo53.com)
+# INVIDIOUS_API_URL=   # optionnel, instance(s) Invidious de secours (défaut: invidious.darkness.services puis yt.chocolatemoo53.com)
 # PIPED_API_URL=
 # COBALT_API_URL=
 ```
@@ -261,7 +261,7 @@ AI_ENABLE_TOOLS=true
   - **Render / IP datacenter bloquée** (`Sign in to confirm you're not a bot`) : YouTube exige souvent des cookies ou une IP moins suspecte. Options (dans l'ordre) :
     1. **Cookies YouTube** : connectez-vous à YouTube dans une fenêtre de navigation privée, exportez un `cookies.txt` (format Netscape), puis collez son contenu (brut ou base64) dans `YTDLP_COOKIES` sur Render — ou montez le fichier et pointez `YTDLP_COOKIES_FILE`. Utilisez de préférence un compte dédié : YouTube fait tourner les cookies, il faudra les réexporter de temps en temps.
     2. **Proxy résidentiel** : `YTDLP_PROXY=http://user:pass@hote:port`.
-    3. **Secours Invidious (automatique, sans clé ni cookies)** : si yt-dlp est bloqué, le bot interroge une instance **Invidious** (`https://yt.chocolatemoo53.com` par défaut, surchargeable via `INVIDIOUS_API_URL` avec plusieurs URLs séparées par des virgules). Invidious fournit la recherche, les métadonnées et les flux audio/vidéo (relayés par `/latest_version` ou directs) ; le bot télécharge l'audio puis le convertit en MP3 avec ffmpeg, ou la vidéo H.264 ≤ 720p (≤ ~14 Mo) et la fusionne avec l'audio. C'est ce qui permet à `.play`, `.song`, `.video`, `.yta` et `.ytv` de fonctionner sur Render malgré le blocage anti-bot de l'IP.
+    3. **Secours Invidious (automatique, sans clé ni cookies)** : si yt-dlp est bloqué, le bot recherche la vidéo dans la page de résultats YouTube (`youtube.com/results`, non bloquée) puis interroge une instance **Invidious** (`https://invidious.darkness.services` par défaut, puis `https://yt.chocolatemoo53.com` ; surchargeable via `INVIDIOUS_API_URL` avec plusieurs URLs séparées par des virgules). Invidious fournit les métadonnées et les URLs signées des flux audio/vidéo (téléchargées en direct depuis googlevideo, avec repli sur `/latest_version`) ; le bot télécharge l'audio puis le convertit en MP3 avec ffmpeg, ou la vidéo H.264 ≤ 720p (≤ ~14 Mo) et la fusionne avec l'audio. C'est ce qui permet à `.play`, `.song`, `.video`, `.yta` et `.ytv` de fonctionner sur Render malgré le blocage anti-bot de l'IP.
     4. **Secours Piped/Cobalt** : si Invidious échoue aussi, le bot essaie Piped (`api.piped.private.coffee` par défaut, ou `PIPED_API_URL=https://votre-api-piped`) puis, si configuré, Cobalt (`COBALT_API_URL` + éventuel `COBALT_API_KEY`). Les cookies restent la solution la plus fiable pour les vidéos longues en haute qualité.
     5. `YTDLP_FORCE_IPV4=true` peut aider si l'IPv6 du serveur est signalée ; `YTDLP_DEBUG=true` affiche le détail des erreurs dans les logs Render ; les logs `[Invidious]` indiquent la source, la taille et la durée de chaque téléchargement.
 - **`.chatbot on|off|pm|gc|all`** : active le chatbot **agent** :
