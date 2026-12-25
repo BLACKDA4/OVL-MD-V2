@@ -23,6 +23,13 @@ const DEFAULT_MODEL = PROVIDER === 'openrouter'
   ? 'nvidia/nemotron-3.5-lightning:free'
   : PROVIDER === 'gemini' ? 'gemini-2.0-flash' : 'gpt-4o-mini';
 const AI_MODEL = process.env.AI_MODEL || DEFAULT_MODEL;
+// Modèles gratuits OpenRouter de secours (rapides, sans carte bancaire)
+const FREE_FALLBACK_MODELS = [
+  'nvidia/nemotron-3.5-lightning:free',
+  'google/gemma-4-31b-it:free',
+  'liquid/lfm-3-1.7b:free',
+  'openrouter/free',
+];
 const ENABLE_TOOLS = process.env.AI_ENABLE_TOOLS !== 'false';
 const SYSTEM_PROMPT = process.env.AI_SYSTEM_PROMPT ||
   "Tu es OVL, l'assistant WhatsApp de OVL-MD-V2. Tu réponds en français, de façon naturelle, concise et rapide (2 à 5 phrases maximum).";
@@ -97,71 +104,63 @@ async function runBotCommand(jid, sock, ctx, commandName, argsText) {
   }
 }
 
-function buildAgentTools(provideWebSearch) {
-  const tools = [];
-  if (provideWebSearch) {
-    tools.push({ type: 'openrouter:web_search' });
-  }
-  if (ENABLE_TOOLS) {
-    tools.push({
-      type: 'function',
-      function: {
-        name: 'run_bot_command',
-        description:
-          "Exécute une commande du bot WhatsApp et renvoie son résultat. Utilise-la quand l'utilisateur demande une musique, une vidéo, la météo, une recherche, un traduction, un anime, des paroles, le statut du bot, etc. Ne lance jamais de commande d'administration.",
-        parameters: {
-          type: 'object',
-          properties: {
-            command: {
-              type: 'string',
-              description: 'Nom de la commande sans préfixe (ex: play, meteo, wiki, google, translate, img, lyrics, ping).',
-            },
-            args: {
-              type: 'string',
-              description: 'Arguments de la commande (ex: "never gonna give you up" ou "Abidjan").',
-            },
-          },
-          required: ['command', 'args'],
+const BOT_TOOL = {
+  type: 'function',
+  function: {
+    name: 'run_bot_command',
+    description:
+      "Exécute une commande du bot WhatsApp et renvoie son résultat. Utilise-la quand l'utilisateur demande une musique, une vidéo, la météo, une recherche, une traduction, un anime, des paroles, le statut du bot, etc. Ne lance jamais de commande d'administration.",
+    parameters: {
+      type: 'object',
+      properties: {
+        command: {
+          type: 'string',
+          description: 'Nom de la commande sans préfixe (ex: play, meteo, wiki, google, translate, img, lyrics, ping).',
+        },
+        args: {
+          type: 'string',
+          description: 'Arguments de la commande (ex: "never gonna give you up" ou "Abidjan").',
         },
       },
-    });
-  }
+      required: ['command', 'args'],
+    },
+  },
+};
+
+const WEB_TOOL = { type: 'openrouter:web_search' };
+const WANTS_WEB = /\b(actu|actualit[eé]|nouvelle|nouvelles|aujourd'?hui|hier|2025|2026|en direct|r[eé]sultat|score|cours|prix|m[eé]t[eé]o\s+de|qui\s+a\s+gagn[eé]|derni[eè]re|derni[eè]res|news|info|recherche\s+web)\b/i;
+
+function buildAgentTools(provideWebSearch) {
+  const tools = [];
+  if (provideWebSearch) tools.push(WEB_TOOL);
+  if (ENABLE_TOOLS) tools.push(BOT_TOOL);
   return tools;
 }
 
-async function askOpenRouter(messages, jid, sock, ctx) {
-  const tools = buildAgentTools(true);
+async function openRouterOnce(model, messages, jid, sock, ctx, useWeb) {
+  const tools = buildAgentTools(useWeb);
   let convo = [{ role: 'system', content: SYSTEM_PROMPT }, ...messages];
   let finalText = '';
+  const bodyBase = { model, max_tokens: 1200, temperature: 0.7 };
+  const headers = {
+    Authorization: `Bearer ${API_KEY}`,
+    'Content-Type': 'application/json',
+    'HTTP-Referer': 'https://github.com/BLACKDA4/OVL-MD-V2',
+    'X-Title': 'OVL-MD-V2',
+  };
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-    const res = await axios.post(
-      'https://openrouter.ai/api/v1/chat/completions',
-      {
-        model: AI_MODEL,
-        messages: convo,
-        tools,
-        max_tokens: 500,
-        temperature: 0.7,
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${API_KEY}`,
-          'Content-Type': 'application/json',
-          'HTTP-Referer': 'https://github.com/BLACKDA4/OVL-MD-V2',
-          'X-Title': 'OVL-MD-V2',
-        },
-        timeout: 25000,
-      }
-    );
-
-    const choice = res.data?.choices?.[0];
-    const msg = choice?.message;
+    const body = { ...bodyBase, messages: convo };
+    if (tools.length) body.tools = tools;
+    const res = await axios.post('https://openrouter.ai/api/v1/chat/completions', body, { headers, timeout: 25000 });
+    const msg = res.data?.choices?.[0]?.message;
     const content = (msg?.content || '').trim();
+    // Certains modèles renvoient le raisonnement dans reasoning et un content vide
+    const reasoning = (msg?.reasoning || msg?.reasoning_content || '').trim();
     const toolCalls = msg?.tool_calls || [];
 
     if (!toolCalls.length) {
-      finalText = content;
+      finalText = content || reasoning;
       break;
     }
 
@@ -175,15 +174,60 @@ async function askOpenRouter(messages, jid, sock, ctx) {
       } else {
         result = 'Outil inconnu.';
       }
-      convo.push({
-        role: 'tool',
-        tool_call_id: call.id,
-        content: truncateToolResult(result),
-      });
+      convo.push({ role: 'tool', tool_call_id: call.id, content: truncateToolResult(result) });
+    }
+  }
+  return finalText;
+}
+
+async function askOpenRouter(messages, jid, sock, ctx) {
+  const models = [...new Set([AI_MODEL, ...FREE_FALLBACK_MODELS])];
+  const lastText = messages[messages.length - 1]?.content || '';
+  const tryWeb = ENABLE_TOOLS && WANTS_WEB.test(lastText);
+  let lastErr = null;
+
+  // 1) Essai principal (avec outils, + web search si la question demande de l'actu)
+  for (const model of models.slice(0, 3)) {
+    try {
+      const text = await openRouterOnce(model, messages, jid, sock, ctx, tryWeb);
+      if (text) return text;
+      console.warn('[Chatbot] Réponse vide avec', model, '-> nouvel essai');
+    } catch (e) {
+      lastErr = e;
+      console.error('[Chatbot] Échec', model, e?.response?.status, e?.response?.data?.error?.message || e.message);
+      if (e?.response?.status === 401 || e?.response?.status === 403) throw e;
+      if (e?.response?.status === 402) throw e;
     }
   }
 
-  return finalText || 'Désolé, je n’ai pas pu terminer la demande.';
+  // 2) Fallback sans outils ni web search (évite les erreurs de server tool beta)
+  for (const model of models) {
+    try {
+      const body = {
+        model,
+        messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
+        max_tokens: 800,
+      };
+      const res = await axios.post('https://openrouter.ai/api/v1/chat/completions', body, {
+        headers: {
+          Authorization: `Bearer ${API_KEY}`,
+          'Content-Type': 'application/json',
+          'HTTP-Referer': 'https://github.com/BLACKDA4/OVL-MD-V2',
+          'X-Title': 'OVL-MD-V2',
+        },
+        timeout: 20000,
+      });
+      const msg = res.data?.choices?.[0]?.message;
+      const text = (msg?.content || msg?.reasoning || '').trim();
+      if (text) return text;
+    } catch (e) {
+      lastErr = e;
+      console.error('[Chatbot] Fallback sans outils échoué', model, e?.response?.status || e.message);
+      if (e?.response?.status === 401 || e?.response?.status === 403 || e?.response?.status === 402) throw e;
+    }
+  }
+
+  throw lastErr || new Error('Aucun modèle OpenRouter disponible');
 }
 
 async function askGemini(messages) {
@@ -286,12 +330,15 @@ async function chatbot(
 
     return await repondre(reply.slice(0, 3000));
   } catch (err) {
-    console.error('[Chatbot] Erreur:', err?.message || err);
-    if (err?.response?.status === 402) {
-      return await repondre('⚠️ Quota IA atteint. Vérifie AI_API_KEY ou le solde OpenRouter.');
-    }
-    if (err?.response?.status === 401 || err?.response?.status === 403) {
-      return await repondre('⚠️ Clé IA invalide (AI_API_KEY).');
+    const status = err?.response?.status;
+    console.error('[Chatbot] Erreur (' + PROVIDER + ', ' + AI_MODEL + '):', status || '', err?.response?.data?.error?.message || err?.message || err);
+    try {
+      if (status === 402) return await repondre('⚠️ Quota IA atteint (OpenRouter). Vérifie le solde ou la limite gratuite :free (50 req/jour).');
+      if (status === 401 || status === 403) return await repondre('⚠️ Clé IA invalide (AI_API_KEY) ou modèle non autorisé.');
+      if (status === 429) return await repondre('⏳ Trop de requêtes IA, réessaie dans quelques secondes.');
+      return await repondre('⚠️ Le chatbot IA est momentanément indisponible (' + (status || err?.code || 'erreur réseau') + '). Réessaie dans un instant.');
+    } catch (sendErr) {
+      console.error('[Chatbot] Impossible d’envoyer le message d’erreur:', sendErr?.message);
     }
   }
 }

@@ -248,16 +248,33 @@ AI_API_KEY=sk-or-v1-xxxx
 - **`.play` / `.song`** : la recherche YouTube utilise désormais `yt-dlp` (installé automatiquement par le `Dockerfile`), au lieu de l'ancienne API Vercel hors service. `.video`, `.yta`, `.ytv` utilisent le même moteur.
 - **`.chatbot on|off|pm|gc|all`** : active le chatbot **agent** :
   - **Configuration recommandée** : créez une clé **gratuite** sur [openrouter.ai/keys](https://openrouter.ai/keys), puis `AI_PROVIDER=openrouter` + `AI_API_KEY=sk-or-v1-...`.
-    Modèle par défaut : `nvidia/nemotron-3.5-lightning:free` (rapide, 20 req/min et 50 req/jour gratuitement sans achat de crédits ; configurable via `AI_MODEL`).
+    Modèle par défaut : `nvidia/nemotron-3.5-lightning:free` (rapide, 20 req/min et 50 req/jour gratuitement sans achat de crédits). Plusieurs modèles gratuits de secours sont intégrés (`google/gemma-4-31b-it:free`, `liquid/lfm-3-1.7b:free`, `openrouter/free`) ; configurable via `AI_MODEL`.
   - **Recherche & actualité** : l'agent dispose de l'outil de recherche web `openrouter:web_search` → il peut répondre sur l'actualité et faire des recherches en direct.
   - **Déclenchement des commandes** : via function calling, l'IA peut lancer elle-même les commandes autorisées (`play`, `meteo`, `wiki`, `google`, `img`, `lyrics`, `translate`, `ping`, etc.) et reformuler le résultat. Les commandes Owner/Admin sont exclues par liste blanche.
   - **Sans clé** : fallback Pollinations gratuit, limité à 1 réponse / 45 s par IP.
   - Désactiver les outils : `AI_ENABLE_TOOLS=false`.
 
+### 🧠 Commandes IA (`.gpt`, `.copilot`, `.gemini`, `.llama`, `.claude`, `.blackbox`, `.dalle`)
+
+Toutes les commandes IA utilisent désormais **OpenRouter** avec des **modèles gratuits** et la même clé `AI_API_KEY` (plus aucun endpoint tiers mort) :
+
+| Commande | Modèle gratuit par défaut | Spécificité |
+|---|---|---|
+| `.gpt` | `nvidia/nemotron-3.5-lightning:free` | rapide |
+| `.copilot` | `google/gemma-4-31b-it:free` | polyvalent |
+| `.gemini` | `google/gemma-4-26b-a4b-it:free` | Gemini via OpenRouter |
+| `.llama` | `liquid/lfm-3-1.7b:free` | léger |
+| `.claude` | `z-ai/glm-5.3:free` | réponses longues |
+| `.blackbox` | `nvidia/nemotron-3-ultra-550b-a55b:free` | **recherche web** (`openrouter:web_search`) |
+| `.dalle` | Pollinations Image | génération d'image sans clé |
+
+Chaque modèle est surchargeable par `AI_MODEL_GPT`, `AI_MODEL_COPILOT`, etc. Un basculement automatique vers les modèles gratuits de secours est intégré.
+
 ### 🔐 Sécurité
 
 - `eval_exec` (`$` shell / `>` JS) est **désactivé par défaut** ; activer uniquement avec `ENABLE_DEV_EVAL=true`.
-- Les clés tierces (OMDb, ACRCloud, Google Search, Tenor, OpenWeatherMap) ne sont plus codées en dur : renseignez les variables d'environnement correspondantes si vous utilisez ces commandes.
+- Les clés tierces (OMDb, ACRCloud, Google Search, Tenor, OpenWeatherMap) ne sont plus codées en dur : renseignez `OMDB_API_KEY`, `ACRCLOUD_ACCESS_KEY`, `ACRCLOUD_ACCESS_SECRET`, `GOOGLE_SEARCH_API_KEY`, `GOOGLE_SEARCH_CX`, `TENOR_API_KEY`, `OPENWEATHER_API_KEY` si vous utilisez ces commandes.
+- `yt-dlp` est installé par le `Dockerfile` **et** téléchargé automatiquement au premier appel s'il est absent (fonctionne même sans rebuild Docker).
 
 ### 🌍 Rejoins la Communauté OVL
 

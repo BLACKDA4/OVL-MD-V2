@@ -58,8 +58,18 @@
       "required": false
     },
     "AI_MODEL": {
-      "description": "Modèle IA (défaut: nvidia/nemotron-3.5-lightning:free sur OpenRouter)",
+      "description": "Modèle IA du chatbot (défaut: nvidia/nemotron-3.5-lightning:free sur OpenRouter)",
       "value": "",
+      "required": false
+    },
+    "AI_ENABLE_TOOLS": {
+      "description": "Autorise le chatbot à lancer les commandes autorisées (true/false)",
+      "value": "true",
+      "required": false
+    },
+    "ENABLE_DEV_EVAL": {
+      "description": "Active $ (shell) et > (eval) pour le dev (false recommandé)",
+      "value": "false",
       "required": false
     }
   },
