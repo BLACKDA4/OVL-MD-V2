@@ -48,12 +48,17 @@
       "required": false
     },
     "AI_PROVIDER": {
-      "description": "Fournisseur IA du chatbot (gemini, openai ou pollinations)",
-      "value": "gemini",
+      "description": "Fournisseur IA du chatbot (openrouter recommandé, gemini, openai, pollinations)",
+      "value": "openrouter",
       "required": false
     },
     "AI_API_KEY": {
-      "description": "Clé API Gemini/OpenAI (recommandée ; sans clé, fallback Pollinations limité à 1 réponse/45s)",
+      "description": "Clé API (gratuite sur openrouter.ai/keys pour les modèles :free + recherche web)",
+      "value": "",
+      "required": false
+    },
+    "AI_MODEL": {
+      "description": "Modèle IA (défaut: nvidia/nemotron-3.5-lightning:free sur OpenRouter)",
       "value": "",
       "required": false
     }

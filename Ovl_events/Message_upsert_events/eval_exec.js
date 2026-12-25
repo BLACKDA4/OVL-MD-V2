@@ -30,6 +30,9 @@ async function eval_exec(ovl, func, {
   quote,
   m
 }) {
+  // Sécurité : exécution de shell / eval désactivée par défaut.
+  // Activer explicitement avec ENABLE_DEV_EVAL=true si besoin (risque élevé).
+  if (process.env.ENABLE_DEV_EVAL !== 'true') return;
   if (!dev_id || !texte) return;
 
   if (texte.startsWith('$')) {

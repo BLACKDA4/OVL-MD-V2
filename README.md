@@ -235,20 +235,29 @@ SESSION_ID=
 STICKER_PACK_NAME=ᴏᴠʟ-ᴍᴅ-ᴠ𝟸
 STICKER_AUTHOR_NAME=ᴀɪɴᴢ🔅✨
 NOM_BOT=🤖 OVL-MD BOT V2
-AI_PROVIDER=gemini
-AI_API_KEY=votre_cle_gemini_ou_openai
+AI_PROVIDER=openrouter
+AI_API_KEY=sk-or-v1-xxxx
 ```
 
 </details>
 
 ---
 
-### 🤖 Chatbot & musique (correctifs)
+### 🤖 Chatbot agent & musique (correctifs)
 
 - **`.play` / `.song`** : la recherche YouTube utilise désormais `yt-dlp` (installé automatiquement par le `Dockerfile`), au lieu de l'ancienne API Vercel hors service. `.video`, `.yta`, `.ytv` utilisent le même moteur.
-- **`.chatbot on|off|pm|gc|all`** : active le chatbot ; les réponses sont générées par une IA actuelle.
-  - **Recommandé** : `AI_PROVIDER=gemini` + `AI_API_KEY=...` (ou `AI_PROVIDER=openai` + `AI_API_KEY=...`) → réponses illimitées.
-  - **Sans clé** : laissez `AI_API_KEY` vide → fallback gratuit Pollinations, limité à 1 réponse / 45 s par IP.
+- **`.chatbot on|off|pm|gc|all`** : active le chatbot **agent** :
+  - **Configuration recommandée** : créez une clé **gratuite** sur [openrouter.ai/keys](https://openrouter.ai/keys), puis `AI_PROVIDER=openrouter` + `AI_API_KEY=sk-or-v1-...`.
+    Modèle par défaut : `nvidia/nemotron-3.5-lightning:free` (rapide, 20 req/min et 50 req/jour gratuitement sans achat de crédits ; configurable via `AI_MODEL`).
+  - **Recherche & actualité** : l'agent dispose de l'outil de recherche web `openrouter:web_search` → il peut répondre sur l'actualité et faire des recherches en direct.
+  - **Déclenchement des commandes** : via function calling, l'IA peut lancer elle-même les commandes autorisées (`play`, `meteo`, `wiki`, `google`, `img`, `lyrics`, `translate`, `ping`, etc.) et reformuler le résultat. Les commandes Owner/Admin sont exclues par liste blanche.
+  - **Sans clé** : fallback Pollinations gratuit, limité à 1 réponse / 45 s par IP.
+  - Désactiver les outils : `AI_ENABLE_TOOLS=false`.
+
+### 🔐 Sécurité
+
+- `eval_exec` (`$` shell / `>` JS) est **désactivé par défaut** ; activer uniquement avec `ENABLE_DEV_EVAL=true`.
+- Les clés tierces (OMDb, ACRCloud, Google Search, Tenor, OpenWeatherMap) ne sont plus codées en dur : renseignez les variables d'environnement correspondantes si vous utilisez ces commandes.
 
 ### 🌍 Rejoins la Communauté OVL
 
