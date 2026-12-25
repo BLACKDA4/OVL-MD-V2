@@ -1,7 +1,13 @@
 {
   "name": "OVL-MD-V2",
   "description": "Bot WhatsApp Multi-Device basé sur Baileys",
-  "keywords": ["Ainz", "OVL-MD-V2", "Whatsapp", "Baileys", "Muti-device"],
+  "keywords": [
+    "Ainz",
+    "OVL-MD-V2",
+    "Whatsapp",
+    "Baileys",
+    "Muti-device"
+  ],
   "logo": "https://files.catbox.moe/lojrxz.jpg",
   "repository": "https://github.com/BLACKDA4/OVL-MD-V2",
   "success_url": "/",
@@ -70,6 +76,51 @@
     "ENABLE_DEV_EVAL": {
       "description": "Active $ (shell) et > (eval) pour le dev (false recommandé)",
       "value": "false",
+      "required": false
+    },
+    "AI_BASE_URL": {
+      "description": "Endpoint compatible OpenAI (défaut: https://openrouter.ai/api/v1)",
+      "value": "https://openrouter.ai/api/v1",
+      "required": false
+    },
+    "YTDLP_COOKIES": {
+      "description": "Contenu d'un cookies.txt YouTube (Netscape, brut ou base64) pour .play/.video sur Render",
+      "value": "",
+      "required": false
+    },
+    "YTDLP_COOKIES_FILE": {
+      "description": "Chemin vers un cookies.txt YouTube monté sur le serveur (alternative à YTDLP_COOKIES)",
+      "value": "",
+      "required": false
+    },
+    "YTDLP_PROXY": {
+      "description": "Proxy pour yt-dlp (ex: http://user:pass@hote:port)",
+      "value": "",
+      "required": false
+    },
+    "YTDLP_FORCE_IPV4": {
+      "description": "Force IPv4 pour yt-dlp (true/false)",
+      "value": "false",
+      "required": false
+    },
+    "YTDLP_DEBUG": {
+      "description": "Affiche le détail des erreurs yt-dlp dans les logs (true/false)",
+      "value": "false",
+      "required": false
+    },
+    "PIPED_API_URL": {
+      "description": "Instance(s) Piped de secours pour YouTube (URLs séparées par des virgules)",
+      "value": "",
+      "required": false
+    },
+    "COBALT_API_URL": {
+      "description": "Instance Cobalt de secours pour YouTube (optionnel)",
+      "value": "",
+      "required": false
+    },
+    "COBALT_API_KEY": {
+      "description": "Clé API Cobalt si l'instance en exige une (optionnel)",
+      "value": "",
       "required": false
     }
   },

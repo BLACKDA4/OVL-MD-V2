@@ -237,6 +237,13 @@ STICKER_AUTHOR_NAME=ᴀɪɴᴢ🔅✨
 NOM_BOT=🤖 OVL-MD BOT V2
 AI_PROVIDER=openrouter
 AI_API_KEY=sk-or-v1-xxxx
+AI_MODEL=nvidia/nemotron-3.5-lightning:free
+AI_ENABLE_TOOLS=true
+# Optionnel (YouTube sur Render) :
+# YTDLP_COOKIES=
+# YTDLP_PROXY=
+# PIPED_API_URL=
+# COBALT_API_URL=
 ```
 
 </details>
@@ -245,14 +252,20 @@ AI_API_KEY=sk-or-v1-xxxx
 
 ### 🤖 Chatbot agent & musique (correctifs)
 
-- **`.play` / `.song`** : la recherche YouTube utilise désormais `yt-dlp` (installé automatiquement par le `Dockerfile`), au lieu de l'ancienne API Vercel hors service. `.video`, `.yta`, `.ytv` utilisent le même moteur.
+- **`.play` / `.song`** (et `.video`, `.yta`, `.ytv`) : utilise `yt-dlp` (installé par le `Dockerfile`, téléchargé automatiquement au besoin), avec runtime JavaScript Node, rotation automatique des `player_client` YouTube et cache de la stratégie qui fonctionne.
+  - **Render / IP datacenter bloquée** (`Sign in to confirm you're not a bot`) : YouTube exige souvent des cookies ou une IP moins suspecte. Options (dans l'ordre) :
+    1. **Cookies YouTube** : connectez-vous à YouTube dans une fenêtre de navigation privée, exportez un `cookies.txt` (format Netscape), puis collez son contenu (brut ou base64) dans `YTDLP_COOKIES` sur Render — ou montez le fichier et pointez `YTDLP_COOKIES_FILE`. Utilisez de préférence un compte dédié : YouTube fait tourner les cookies, il faudra les réexporter de temps en temps.
+    2. **Proxy résidentiel** : `YTDLP_PROXY=http://user:pass@hote:port`.
+    3. **Secours Piped/Cobalt** : le bot bascule automatiquement sur Piped (`api.piped.private.coffee` par défaut, ou `PIPED_API_URL=https://votre-api-piped` pour une instance auto-hébergée) et, si configuré, sur Cobalt (`COBALT_API_URL` + éventuel `COBALT_API_KEY`). Certaines vidéos ne sont pas extractibles par ces secours ; les cookies restent la solution la plus fiable sur Render.
+    4. `YTDLP_FORCE_IPV4=true` peut aider si l'IPv6 du serveur est signalée ; `YTDLP_DEBUG=true` affiche le détail des erreurs dans les logs Render.
 - **`.chatbot on|off|pm|gc|all`** : active le chatbot **agent** :
   - **Configuration recommandée** : créez une clé **gratuite** sur [openrouter.ai/keys](https://openrouter.ai/keys), puis `AI_PROVIDER=openrouter` + `AI_API_KEY=sk-or-v1-...`.
-    Modèle par défaut : `nvidia/nemotron-3.5-lightning:free` (rapide, 20 req/min et 50 req/jour gratuitement sans achat de crédits). Plusieurs modèles gratuits de secours sont intégrés (`google/gemma-4-31b-it:free`, `liquid/lfm-3-1.7b:free`, `openrouter/free`) ; configurable via `AI_MODEL`.
+    Modèle par défaut : `nvidia/nemotron-3.5-lightning:free` (rapide, 20 req/min et 50 req/jour gratuitement sans achat de crédits). La liste des modèles gratuits est récupérée dynamiquement (`/models`) avec une liste statique de secours ; configurable via `AI_MODEL`.
+  - **Correction des erreurs 404** : quand OpenRouter répond `No endpoints found that support tool use`, le bot retente immédiatement **le même modèle sans outils**, puis essaie les autres modèles gratuits un par un (liste live + secours), et bascule enfin sur Pollinations. Les logs Render `[Chatbot]` indiquent chaque modèle/statut/erreur pour diagnostiquer.
   - **Recherche & actualité** : l'agent dispose de l'outil de recherche web `openrouter:web_search` → il peut répondre sur l'actualité et faire des recherches en direct.
   - **Déclenchement des commandes** : via function calling, l'IA peut lancer elle-même les commandes autorisées (`play`, `meteo`, `wiki`, `google`, `img`, `lyrics`, `translate`, `ping`, etc.) et reformuler le résultat. Les commandes Owner/Admin sont exclues par liste blanche.
   - **Sans clé** : fallback Pollinations gratuit, limité à 1 réponse / 45 s par IP.
-  - Désactiver les outils : `AI_ENABLE_TOOLS=false`.
+  - Désactiver les outils : `AI_ENABLE_TOOLS=false`. Endpoint compatible OpenAI personnalisé : `AI_BASE_URL` (défaut `https://openrouter.ai/api/v1`).
 
 ### 🧠 Commandes IA (`.gpt`, `.copilot`, `.gemini`, `.llama`, `.claude`, `.blackbox`, `.dalle`)
 
@@ -268,7 +281,7 @@ Toutes les commandes IA utilisent désormais **OpenRouter** avec des **modèles 
 | `.blackbox` | `nvidia/nemotron-3-ultra-550b-a55b:free` | **recherche web** (`openrouter:web_search`) |
 | `.dalle` | Pollinations Image | génération d'image sans clé |
 
-Chaque modèle est surchargeable par `AI_MODEL_GPT`, `AI_MODEL_COPILOT`, etc. Un basculement automatique vers les modèles gratuits de secours est intégré.
+Chaque modèle est surchargeable par `AI_MODEL_GPT`, `AI_MODEL_COPILOT`, etc. Un basculement automatique vers les modèles gratuits de secours et Pollinations (et une reprise sans outils en cas de 404 « tool use ») est intégré via le module partagé `lib/ai.js`.
 
 ### 🔐 Sécurité
 

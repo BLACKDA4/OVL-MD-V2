@@ -2,31 +2,17 @@
 
 const axios = require('axios');
 const { ovlcmd } = require('../lib/ovlcmd');
-
-const API_KEY = process.env.AI_API_KEY || '';
-const OR_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const HEADERS = {
-  'Content-Type': 'application/json',
-  'HTTP-Referer': 'https://github.com/BLACKDA4/OVL-MD-V2',
-  'X-Title': 'OVL-MD-V2',
-};
-if (API_KEY) HEADERS.Authorization = `Bearer ${API_KEY}`;
+const { chatText, classifyError, cleanValue } = require('../lib/ai');
 
 // Modèles gratuits OpenRouter (clé gratuite sur https://openrouter.ai/keys)
 const MODELS = {
-  gpt: process.env.AI_MODEL_GPT || 'nvidia/nemotron-3.5-lightning:free',
-  copilot: process.env.AI_MODEL_COPILOT || 'google/gemma-4-31b-it:free',
-  gemini: process.env.AI_MODEL_GEMINI || 'google/gemma-4-26b-a4b-it:free',
-  llama: process.env.AI_MODEL_LLAMA || 'liquid/lfm-3-1.7b:free',
-  claude: process.env.AI_MODEL_CLAUDE || 'z-ai/glm-5.3:free',
-  blackbox: process.env.AI_MODEL_BLACKBOX || 'nvidia/nemotron-3-ultra-550b-a55b:free',
+  gpt: cleanValue(process.env.AI_MODEL_GPT) || 'nvidia/nemotron-3.5-lightning:free',
+  copilot: cleanValue(process.env.AI_MODEL_COPILOT) || 'google/gemma-4-31b-it:free',
+  gemini: cleanValue(process.env.AI_MODEL_GEMINI) || 'google/gemma-4-26b-a4b-it:free',
+  llama: cleanValue(process.env.AI_MODEL_LLAMA) || 'liquid/lfm-3-1.7b:free',
+  claude: cleanValue(process.env.AI_MODEL_CLAUDE) || 'z-ai/glm-5.3:free',
+  blackbox: cleanValue(process.env.AI_MODEL_BLACKBOX) || 'nvidia/nemotron-3-ultra-550b-a55b:free',
 };
-const FALLBACK_MODELS = [
-  'nvidia/nemotron-3.5-lightning:free',
-  'google/gemma-4-31b-it:free',
-  'liquid/lfm-3-1.7b:free',
-  'openrouter/free',
-];
 
 const SYSTEM = 'Tu es OVL, un assistant francophone utile, précis et concis. Réponds en français.';
 
@@ -37,48 +23,37 @@ function getPrompt(ctx) {
   return [arg, quoted ? `(Contexte : ${quoted})` : ''].filter(Boolean).join(' ').trim();
 }
 
-async function askModel(model, prompt, extra = {}) {
-  const body = {
-    model,
-    messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: prompt }],
-    max_tokens: extra.max_tokens || 900,
-    temperature: extra.temperature ?? 0.7,
-  };
-  if (extra.web) body.tools = [{ type: 'openrouter:web_search' }];
-  const res = await axios.post(OR_URL, body, { headers: HEADERS, timeout: 30000 });
-  const msg = res.data?.choices?.[0]?.message;
-  return (msg?.content || '').trim();
-}
-
 async function generate(jid, sock, ctx, key, extra = {}) {
   const prompt = getPrompt(ctx);
   if (!prompt) return ctx.repondre(`❌ Donne un texte à envoyer à *${key}*.`);
-  if (!API_KEY) {
+  if (!cleanValue(process.env.AI_API_KEY)) {
     return ctx.repondre('⚠️ `AI_API_KEY` non configurée. Crée une clé gratuite sur https://openrouter.ai/keys et ajoute-la aux variables d’environnement Render.');
   }
   try {
     await ctx.repondre(`⏳ *${key}* réfléchit...`);
-    const models = [...new Set([MODELS[key], ...FALLBACK_MODELS])];
-    let text = '';
-    let lastErr = null;
-    for (const model of models.slice(0, 4)) {
-      try {
-        text = await askModel(model, prompt, extra);
-        if (text) break;
-      } catch (e) {
-        lastErr = e;
-        console.error('[Ia:' + key + ']', model, e?.response?.status, e?.message);
-        if (e?.response?.status === 401 || e?.response?.status === 402 || e?.response?.status === 403) break;
+    const res = await chatText(
+      [{ role: 'system', content: SYSTEM }, { role: 'user', content: prompt }],
+      {
+        preferred: MODELS[key],
+        maxTokens: extra.max_tokens || 900,
+        temperature: extra.temperature ?? 0.7,
+        web: Boolean(extra.web),
+        timeout: 30000,
+        maxModels: 6,
       }
-    }
-    if (!text) throw lastErr || new Error('Aucun modèle disponible');
-    return ctx.repondre(text.slice(0, 3000));
+    );
+    if (!res.text) throw new Error('Réponse IA vide');
+    return ctx.repondre(res.text.slice(0, 3000));
   } catch (e) {
-    const status = e?.response?.status;
-    console.error('[Ia:' + key + '] Erreur finale:', status || e.message);
-    if (status === 402) return ctx.repondre('⚠️ Quota IA atteint (limite :free 50 req/jour ou solde OpenRouter).');
-    if (status === 401 || status === 403) return ctx.repondre('⚠️ Clé AI_API_KEY invalide.');
-    return ctx.repondre(`❌ Erreur IA (${status || 'réseau'}). Réessaie dans un instant.`);
+    const info = classifyError(e);
+    console.error('[Ia:' + key + '] Erreur finale:', info.status || e.code || e.message, info.detail.slice(0, 300));
+    if (Array.isArray(e?.attempts) && e.attempts.length) {
+      console.error('[Ia:' + key + '] Tentatives:', JSON.stringify(e.attempts).slice(0, 1200));
+    }
+    if (info.status === 402) return ctx.repondre('⚠️ Quota IA atteint (limite :free 50 req/jour ou solde OpenRouter).');
+    if (info.status === 401 || info.status === 403) return ctx.repondre('⚠️ Clé AI_API_KEY invalide.');
+    if (info.status === 429) return ctx.repondre('⏳ Trop de requêtes IA, réessaie dans quelques secondes.');
+    return ctx.repondre(`❌ Erreur IA (${info.status || e.code || 'réseau'}). Réessaie dans un instant.`);
   }
 }
 

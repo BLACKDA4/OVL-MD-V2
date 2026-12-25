@@ -33,15 +33,15 @@ async function sendYoutube(jid, sock, { arg, ms, repondre, msg_Repondu }, format
 
     await repondre(format === 'audio' ? '🎵 Téléchargement en cours...' : '🎬 Téléchargement en cours...');
 
-    const result = await ytdlFetch(query, format);
+    const result = await ytdlFetch(meta.url || query, format);
     if (format === 'audio') {
-      await sock.sendMessage(jid, { audio: result.buffer, mimetype: 'audio/mpeg', ptt: false, caption: CAPTION }, { quoted: ms });
+      await sock.sendMessage(jid, { audio: result.buffer, mimetype: result.mimetype || 'audio/mpeg', ptt: false, caption: CAPTION }, { quoted: ms });
     } else {
-      await sock.sendMessage(jid, { video: result.buffer, mimetype: 'video/mp4', caption: CAPTION }, { quoted: ms });
+      await sock.sendMessage(jid, { video: result.buffer, mimetype: result.mimetype || 'video/mp4', caption: CAPTION }, { quoted: ms });
     }
   } catch (err) {
     console.error('[YouTube]', err?.message || err);
-    await repondre(`❌ Impossible de télécharger : ${err?.message || 'erreur inconnue'}`);
+    await repondre(`❌ Impossible de télécharger : ${String(err?.message || 'erreur inconnue').slice(0, 400)}`);
   }
 }
 
