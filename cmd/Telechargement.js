@@ -33,8 +33,10 @@ async function sendYoutube(jid, sock, { arg, ms, repondre, msg_Repondu }, format
 
     await repondre(format === 'audio' ? '🎵 Téléchargement en cours...' : '🎬 Téléchargement en cours...');
 
-    const result = await ytdlFetch(meta.url || query, format, { title: meta.title });
-    const sourceLabel = result.source === 'soundcloud' ? 'SoundCloud' : result.source === 'dailymotion' ? 'Dailymotion' : '';
+    const altSource = ['soundcloud', 'peertube', 'dailymotion'].includes(info.source) ? info.source : '';
+    const result = await ytdlFetch(meta.url || query, format, { title: meta.title, preferAlt: altSource });
+    const sourceNames = { soundcloud: 'SoundCloud', peertube: 'PeerTube', dailymotion: 'Dailymotion' };
+    const sourceLabel = sourceNames[result.source] || '';
     const extraCaption = sourceLabel ? `\n\n🌐 Source : ${sourceLabel}` : '';
     if (format === 'audio') {
       await sock.sendMessage(jid, { audio: result.buffer, mimetype: result.mimetype || 'audio/mpeg', ptt: false, caption: CAPTION + extraCaption }, { quoted: ms });
