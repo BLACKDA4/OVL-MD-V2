@@ -309,6 +309,44 @@ Fichier : `cmd/UtilitairesPlus.js`. Toutes fonctionnent sans clé ni compte et s
 | `.dico` | `.definition` | Définition française d'un mot (Wiktionnaire, repli Wikipédia si limite de requêtes). Ex. `.dico ordinateur` |
 | `.actu` | `.actualites`, `.news` | 5 dernières actualités sur un sujet (Google News RSS, sans clé). Ex. `.actu technologie` |
 
+#### Conversion, calculs & dates (`cmd/UtilitairesPlus2.js`)
+
+| Commande | Alias | Rôle |
+|---|---|---|
+| `.unites` | `.convertir`, `.convert`, `.conversion` | Conversion d’unités : longueur, masse, volume, température, vitesse, données, temps. Ex. `.unites 10 km mi`, `.unites 100 f c` |
+| `.tva` | — | Calcul TVA HT ⇄ TTC (taux 20 % par défaut). Ex. `.tva 100`, `.tva 120 ttc`, `.tva 100 5.5` |
+| `.pourcent` | `.pourcentage` | Pourcentages : `.pourcent 20 150` (20 % de 150), `.pourcent 30 sur 150`, `.pourcent de 100 à 150` (variation) |
+| `.imc` | `.bmi` | Indice de masse corporelle + catégorie. Ex. `.imc 70 175` |
+| `.age` | `.naissance` | Âge et prochain anniversaire depuis une date. Ex. `.age 15/08/1995` |
+| `.date` | — | Date/heure UTC actuelle ou infos sur une date. Ex. `.date 25/12/2026` |
+
+#### Réseau, web & texte
+
+| Commande | Alias | Rôle |
+|---|---|---|
+| `.ip` | `.monip`, `.ipinfo` | Infos sur ton IP ou une IP (ipwho.is). Ex. `.ip 8.8.8.8` |
+| `.dns` | `.resolve` | Résolution DNS (A, AAAA, MX, TXT, NS, CNAME…). Ex. `.dns example.com MX` |
+| `.traduire` | `.trad`, `.traduction` | Traduction automatique (MyMemory). Ex. `.traduire anglais Bonjour`, `.traduire en espagnol Salut`, `.traduire fr>en Texte` |
+| `.crypto` | `.coin`, `.cryptos` | Cours crypto EUR/USD + variation 24 h ou top 10. Ex. `.crypto bitcoin`, `.crypto` |
+| `.serie` | `.series`, `.tvmaze` | Infos série TV (TVMaze). Ex. `.serie breaking bad` |
+| `.base64` | `.b64` | Encodage/décodage Base64. Ex. `.base64 salut`, `.base64 -d c2FsdXQ=` |
+| `.morse` | `.morsecode` | Encodage/décodage Morse. Ex: `.morse SOS`, `.morse -d ... --- ...` |
+| `.binaire` | `.bin`, `.binary` | Texte ⇄ binaire. Ex. `.binaire salut`, `.binaire -d 01110011…` |
+| `.cesar` | `.decalage` | Chiffre de César. Ex. `.cesar 3 bonjour`, `.cesar -3 ireorxu` |
+| `.rot13` | — | Applique ROT13. Ex. `.rot13 bonjour` |
+| `.hash` | — | Empreintes MD5, SHA-1 et SHA-256. Ex. `.hash bonjour` |
+| `.uuid` | — | Génère 1 à 10 UUID v4. Ex. `.uuid 3` |
+| `.motdepasse` | `.passgen`, `.password` | Mot de passe aléatoire sécurisé (8-64 caractères). Ex. `.motdepasse 20` |
+
+#### Hasard & jeux
+
+| Commande | Alias | Rôle |
+|---|---|---|
+| `.hasard` | `.random`, `.choix`, `.choisir` | Nombre aléatoire ou choix dans une liste. Ex. `.hasard 1 100`, `.hasard pizza \| sushi \| burger` |
+| `.des` | `.dice`, `.de` | Lance des dés. Ex. `.des`, `.des 20`, `.des 2d6` |
+| `.pile` | `.piece`, `.coinflip` | Pile ou face |
+| `.pendu` | — | Jeu du pendu par discussion. Ex. `.pendu` pour lancer, `.pendu a` pour une lettre, `.pendu stop` pour abandonner |
+
 ### 🔐 Sécurité
 
 - `eval_exec` (`$` shell / `>` JS) est **désactivé par défaut** ; activer uniquement avec `ENABLE_DEV_EVAL=true`.
