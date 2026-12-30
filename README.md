@@ -347,6 +347,37 @@ Fichier : `cmd/UtilitairesPlus.js`. Toutes fonctionnent sans clé ni compte et s
 | `.pile` | `.piece`, `.coinflip` | Pile ou face |
 | `.pendu` | — | Jeu du pendu par discussion. Ex. `.pendu` pour lancer, `.pendu a` pour une lettre, `.pendu stop` pour abandonner |
 
+#### Correctifs & nouvelles commandes (`cmd/UtilitairesPlus3.js`)
+
+**Commandes existantes réparées** (elles renvoyaient une erreur 401 ou le texte inchangé) :
+
+| Commande | Nouvelle source (sans clé) | Exemple |
+|---|---|---|
+| `.meteo` | Open-Meteo : météo actuelle + prévisions 4 jours + lever/coucher du soleil | `.meteo Paris`, `.meteo Douala` |
+| `.wiki` | Wikipédia FR (recherche + résumé REST + image) | `.wiki Paris` |
+| `.imdb` | Suggestions IMDb (affiche, titre, année, type, acteurs, lien) | `.imdb inception`, `.imdb breaking bad` |
+| `.lyrics` | LRCLIB (paroles complètes, hyphens `artiste - titre`) | `.lyrics queen - bohemian rhapsody` |
+| `.translate` (alias `.trt`) | MyMemory : la traduction fonctionne enfin (`en`, `anglais`, `fr>en`, `fr en`) | `.translate en Bonjour le monde` |
+
+**Nouvelles commandes** :
+
+| Commande | Alias | Rôle |
+|---|---|---|
+| `.whois` | `.rdap` | Infos d’enregistrement d’un domaine via RDAP : registraire, dates, expiration, statuts, DNS, DNSSEC. Ex. `.whois github.com` |
+| `.certificat` | `.ssl`, `.tls` | Certificat TLS : émetteur, validité, jours restants, domaines couverts. Ex. `.certificat github.com` |
+| `.entetes` | `.headers`, `.http` | Vérifie une URL : code HTTP, temps de réponse, redirections, type, serveur, HSTS/CSP… Ex. `.entetes https://example.com` |
+| `.jwt` | `.jwtdecode` | Décode un JWT : en-tête, payload, dates d’émission/expiration. Ex. `.jwt eyJhbGci…` |
+| `.hex` | `.hexa` | Texte → hexadécimal, `-d` pour décoder. Ex. `.hex salut`, `.hex -d 73616c7574` |
+| `.urlencode` | `.urlenc`, `.encodeurl` | Encode pour une URL (`-d` pour décoder). Ex. `.urlencode salut les amis !` |
+| `.urldecode` | `.urldec`, `.decodeurl` | Décode une chaîne URL. Ex. `.urldecode salut%20les%20amis` |
+| `.romain` | `.chiffreromain` | Nombre → chiffres romains (1-3999), `-d` pour l’inverse. Ex. `.romain 1994`, `.romain -d MCMXCIV` |
+| `.lettres` | `.enlettres` | Nombre en toutes lettres en français (jusqu’à 999 999 999 999, décimales et négatifs). Ex. `.lettres 1234` |
+| `.couleur` | `.color` | Convertit HEX/RGB/HSL/nom de couleur en HEX, RGB, HSL, CMJN + complémentaire, avec aperçu PNG. Ex. `.couleur #ff6600`, `.couleur rouge` |
+| `.fuseau` | `.timezone` | Horloge mondiale et conversion de fuseaux (sans réseau). Ex. `.fuseau Paris Tokyo`, `.fuseau 18:30 Paris Tokyo`, `.fuseau new york, londres` |
+| `.cocktail` | `.cocktails` | Recette de cocktail traduite en français (TheCocktailDB). Ex. `.cocktail mojito` (sans nom = au hasard) |
+| `.pokemon` | `.pokedex` | Fiche Pokémon en français : types, taille, poids, stats, talents, description + image (PokeAPI). Ex. `.pokemon pikachu`, `.pokemon 25` (sans nom = aléatoire) |
+| `.pays` | `.country` | Fiche pays : capitale, population, région, revenu + drapeau (Banque mondiale + flagcdn). Ex. `.pays France`, `.pays japon`, `.pays sn` |
+
 ### 🔐 Sécurité
 
 - `eval_exec` (`$` shell / `>` JS) est **désactivé par défaut** ; activer uniquement avec `ENABLE_DEV_EVAL=true`.
