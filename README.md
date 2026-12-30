@@ -378,6 +378,56 @@ Fichier : `cmd/UtilitairesPlus.js`. Toutes fonctionnent sans clé ni compte et s
 | `.pokemon` | `.pokedex` | Fiche Pokémon en français : types, taille, poids, stats, talents, description + image (PokeAPI). Ex. `.pokemon pikachu`, `.pokemon 25` (sans nom = aléatoire) |
 | `.pays` | `.country` | Fiche pays : capitale, population, région, revenu + drapeau (Banque mondiale + flagcdn). Ex. `.pays France`, `.pays japon`, `.pays sn` |
 
+### 🎮 RPG, quiz & mini-jeux (`cmd/JeuxRPG.js`, `cmd/JeuxQuiz.js`)
+
+**28 nouvelles commandes** (80 noms/alias, aucune collision avec les commandes existantes), 100 % locales et sans clé API : aucun appel réseau n’est nécessaire pour jouer.
+
+#### 🗡️ RPG par chat
+
+| Commande | Alias | Rôle |
+|---|---|---|
+| `.rpg` | `.heros` | Hub du RPG : fiche rapide ou création si aucun héros. `.rpg aide`, `.rpg <sous-commande>` (ex. `.rpg supprimer confirmer`) |
+| `.creer <nom> <classe>` | `.creerperso`, `.newperso` | Crée son personnage (2-18 caractères). Ex. `.creer Akira mage` |
+| `.classes` | `.classerpg` | Détaille les 6 classes : Guerrier, Mage, Archer, Voleur, Paladin, Prêtre (stats, rôles, compétences) |
+| `.perso` | `.profilrpg`, `.fiche` | Fiche complète : niveau, XP, PV/MP, or, stats, équipement, compétences, statistiques |
+| `.explorer [zone]` | `.explo`, `.aventure` | Aventure : 72 % combat, 15 % trésor, 13 % piège. Zones : `plaine` (niv. 1), `foret` (3), `caverne` (6), `volcan` (10), `abysse` (15) |
+| `.entrainer` | `.train`, `.entrainement` | Mannequin d’entraînement : XP + or (toutes les 30 s) |
+| `.repos` | `.reposer`, `.dormir` | Restaure tous les PV/MP (toutes les 3 min) |
+| `.inventaire` | `.inv`, `.sac` | Sac, or, équipement et objets équipés |
+| `.equiper <objet>` | `.equip`, `.equipement` | Équipe une arme/armure/accessoire (respecte la classe). `.equiper retirer [slot]` pour déséquiper |
+| `.boutique [catégorie]` | `.magasin`, `.shoprpg` | Magasin : `armes`, `armures`, `accessoires`, `consommables` |
+| `.acheter <id> [qté]` | `.buy`, `.achat` | Achète un objet (qté max 99). Ex. `.acheter potion 3` |
+| `.vendre <id> [qté]` | `.sell`, `.vente` | Revend à 40 % du prix (refuse de vendre un objet équipé sans copie) |
+| `.utiliser <objet>` | `.use`, `.consommer` | Utilise un consommable (potion, potion majeure, éther, élixir), en combat ou dehors |
+| `.soin` | `.potion`, `.soigner`, `.boire` | Prend automatiquement la première potion de soin disponible |
+| `.monter <stat> [points]` | `.ameliorer`, `.upgrade` | Dépense les points gagnés (3 par niveau) : `force`, `intelligence`, `agilite`, `endurance` |
+| `.quetes` | `.quete`, `.missions` | Quêtes journalières automatiques : 3 monstres, 2 sorts, 1 donjon (récompenses or + XP) |
+| `.donjon [donjon\|liste]` | `.dungeon`, `.instance` | Donjon à 3 vagues avec boss (3 essais/jour) : `grotte` (niv. 2), `tour` (6), `citadelle` (12). `.donjon stop` pour abandonner |
+| `.duel @membre` | `.pvp`, `.defier` | Duel PvP automatique (ou en répondant à un message). Bonus : or du perdant + XP. Cooldown 3 min |
+| `.classement [quiz\|duel\|donjon]` | `.toprpg`, `.ladder` | Classements RPG (niveau/XP), quiz, duels et donjons |
+| `.attaquer` | `.atk`, `.attack` | Attaque physique en combat (exploration et donjon) |
+| `.sort [1\|2\|nom]` | `.sortilege`, `.competence` | Lance la compétence de classe (`2` ou `ultime` = compétence débloquée au niveau 8) |
+| `.fuir` | `.flee` | Tente de fuir (45 % + 2 % par point d’agilité, max 85 %). En donjon, abandonne l’essai |
+
+**Déroulement :** `.explorer` → en combat `.attaquer` / `.sort` / `.soin` / `.fuir`. Les niveaux donnent 3 points de stat, restaurent PV/MP et débloquent la compétence ultime au niveau 8. 27 objets (armes par classe, armures, accessoires, consommables), 5 zones, 3 donjons et 6 classes. Les quêtes se valident automatiquement dès que la cible est atteinte.
+
+#### ❓ Quiz, énigmes & mini-jeux
+
+| Commande | Alias | Rôle |
+|---|---|---|
+| `.quiz [catégorie]` | `.quizz`, `.trivia` | Quiz interactif : 9 catégories (culture, histoire, géographie, sciences, sport, cinéma, musique, jeux vidéo, drapeaux), 100+ questions. Réponse par `.quiz a\|b\|c\|d` ou `1-4`. Bonne réponse → question suivante + points (10 + 2 par point de série, max 30) ; mauvaise → fin de série et explication. `.quiz score`, `.quiz top`, `.quiz categories`, `.quiz stop` |
+| `.wordle` | `.motmystere`, `.motsecret` | Wordle français : mot de 5 lettres en 6 essais. Ex. `.wordle` puis `.wordle fruit`. Feedback 🟩 bien placé, 🟨 mal placé, ⬛ absent. `.wordle stats`, `.wordle stop` |
+| `.devine` | `.plusoumoins`, `.deviner` | Devine le nombre entre 1 et 100 en 7 essais. Ex. `.devine` puis `.devine 50`. `.devine stats`, `.devine stop` |
+| `.pfc <pierre\|feuille\|ciseaux>` | `.chifoumi`, `.pierrefeuilleciseaux` | Pierre-feuille-ciseaux contre le bot (raccourcis `p`, `f`, `c`). `.pfc stats` |
+| `.mastermind` | `.mastermindjeu` | Mastermind : trouve la combinaison de 4 couleurs parmi 6 (répétitions possibles) en 10 essais. Ex. `.mastermind` puis `.mastermind rvbj` (ou noms : `rouge bleu vert jaune`). `.mastermind aide`, `.mastermind stats`, `.mastermind stop` |
+| `.enigme` | `.devinette` | Énigme interactive avec indice. Ex. `.enigme` puis `.enigme <réponse>`, `.enigme indice`, `.enigme stop`, `.enigme stats` |
+
+#### 💾 Persistance des jeux
+
+- Les profils et statistiques sont enregistrés dans `DataBase/jeux_data.json` (écriture atomique via fichier temporaire, fichier ignoré par Git). Les sessions en cours (combat, quiz, wordle, etc.) sont en mémoire avec TTL (10 à 20 min) et ne sont pas écrites sur disque.
+- ⚠️ Sur Render sans disque persistant, `DataBase/jeux_data.json` est éphémère comme la base SQLite de l’économie : il repart de zéro à chaque redéploiement ou remise à zéro du service. Pour conserver les profils, montez un disque persistant et définissez `JEUX_DATA_FILE=/chemin/vers/jeux_data.json`.
+- Les jeux sont indépendants de l’économie OVL (`portefeuille`, `banque`) : le RPG possède sa propre monnaie (`or`) et son propre inventaire.
+
 ### 🔐 Sécurité
 
 - `eval_exec` (`$` shell / `>` JS) est **désactivé par défaut** ; activer uniquement avec `ENABLE_DEV_EVAL=true`.

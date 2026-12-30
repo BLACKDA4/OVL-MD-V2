@@ -4,3 +4,5 @@ node_modules/
 config_env.json
 cache_jid.json
 store_msg.json
+DataBase/jeux_data.json
+DataBase/jeux_data.json.tmp
