@@ -244,7 +244,7 @@ AI_MODEL=nvidia/nemotron-3.5-lightning:free
 # AI_MODEL=gemini-flash-lite-latest
 AI_ENABLE_TOOLS=true
 # Optionnel (YouTube sur Render ; sans ces variables, repli audio SoundCloud
-# et vidéo Dailymotion automatique quand YouTube est bloqué) :
+# et vidéo PeerTube automatique quand YouTube est bloqué) :
 # YTDLP_COOKIES=
 # YTDLP_PROXY=
 # INVIDIOUS_API_URL=   # optionnel, instance(s) Invidious de secours (défaut: invidious.darkness.services puis yt.chocolatemoo53.com)
@@ -262,10 +262,11 @@ AI_ENABLE_TOOLS=true
   - **Render / IP datacenter bloquée** (`Sign in to confirm you're not a bot`) : YouTube exige souvent des cookies ou une IP moins suspecte. Options (dans l'ordre) :
     1. **Cookies YouTube** : connectez-vous à YouTube dans une fenêtre de navigation privée, exportez un `cookies.txt` (format Netscape), puis collez son contenu (brut ou base64) dans `YTDLP_COOKIES` sur Render — ou montez le fichier et pointez `YTDLP_COOKIES_FILE`. Utilisez de préférence un compte dédié : YouTube fait tourner les cookies, il faudra les réexporter de temps en temps.
     2. **Proxy résidentiel** : `YTDLP_PROXY=http://user:pass@hote:port`.
-    3. **Secours automatique audio — SoundCloud (sans clé ni cookies)** : YouTube bloque désormais aussi les requêtes InnerTube directes depuis les IP Render (HTTP 403) et les instances Invidious/Piped publiques sont hors service ou bloquées. Quand yt-dlp échoue, le bot récupère donc l'audio sur **SoundCloud** : il lit la page watch YouTube (`youtube.com/watch`, non bloquée) pour récupérer le titre exact de la vidéo, cherche les morceaux correspondants via `yt-dlp scsearch` (score sur le titre + durée), télécharge le meilleur résultat et le convertit en MP3 192 kbps avec ffmpeg. C'est ce qui permet à `.play`, `.song` et `.yta` de fonctionner sur Render ; la légende du fichier indique `🌐 Source : SoundCloud`.
-    4. **Secours automatique vidéo — PeerTube via SepiaSearch (sans clé ni cookies)** : pour `.video` et `.ytv`, le bot interroge l'index public **SepiaSearch** (`sepiasearch.org`), choisit la vidéo la plus proche (score titre + durée), lit l'API publique de l'instance PeerTube pour récupérer un fichier MP4 (≈ 360p, quelques Mo), le télécharge et le recompresse avec ffmpeg s'il dépasse ~13,5 Mo (limite WhatsApp). La légende indique `🌐 Source : PeerTube`. Le contenu est une vidéo PeerTube correspondant à la recherche (elle peut différer de la vidéo YouTube d'origine) puisque YouTube reste inaccessible depuis Render. Dailymotion reste tenté en dernier recours (API de recherche OK, mais son CDN m3u8/MP4 renvoie actuellement HTTP 403 depuis l'IP Render).
-    5. **Secours Invidious / Piped / Cobalt (optionnels)** : si les sources alternatives échouent, le bot essaie encore Invidious (`INVIDIOUS_API_URL`, défaut `invidious.darkness.services` puis `yt.chocolatemoo53.com`), Piped (`PIPED_API_URL`) puis Cobalt (`COBALT_API_URL` + éventuel `COBALT_API_KEY`) si configurés. Ces services publics sont actuellement inutilisables depuis Render (403/forbidden/instances mortes), mais restent disponibles si vous hébergez la vôtre.
-    6. `YTDLP_FORCE_IPV4=true` peut aider si l'IPv6 du serveur est signalée ; `YTDLP_DEBUG=true` affiche le détail des erreurs dans les logs Render ; les logs `[SoundCloud]`, `[PeerTube]`, `[Dailymotion]`, `[YouTube]` et `[Invidious]` indiquent la source, la taille et la durée de chaque téléchargement.
+    3. **Secours automatique audio — SoundCloud (sans clé ni cookies)** : YouTube bloque désormais aussi les requêtes InnerTube directes depuis les IP Render (HTTP 403) et les instances Invidious/Piped publiques sont hors service ou bloquées. Le bot récupère donc l'audio sur **SoundCloud** via son **API publique interne** : recherche `/search/tracks` (~0,5 s) avec le `client_id` public extrait du site (mis en cache 12 h), puis téléchargement direct du flux HLS AAC (`audio/mp4`, envoyé tel quel à WhatsApp pour éviter une conversion ffmpeg lente), avec repli `yt-dlp scsearch` si l'API échoue. Les morceaux téléchargés sont gardés en cache mémoire borné (15 min, ~80 Mo max) pour les redemandes. La légende indique `🌐 Source : SoundCloud`.
+    4. **Secours automatique vidéo — PeerTube via SepiaSearch (sans clé ni cookies)** : pour `.video` et `.ytv`, le bot interroge l'index public **SepiaSearch** (`sepiasearch.org`), classe les vidéos par pertinence du titre **et proximité de durée avec la vidéo demandée**, essaie jusqu'à 3 résultats (certaines instances renvoient 403), lit l'API publique de l'instance PeerTube pour choisir un fichier MP4 ≈ 360p déjà sous ~13,5 Mo (sinon le plus petit disponible, puis recompression ffmpeg si nécessaire), avec un délai global borné (~25 s) pour ne jamais bloquer la commande. La légende indique `🌐 Source : PeerTube`. Le contenu est une vidéo PeerTube correspondant à la recherche (elle peut différer de la vidéo YouTube d'origine) puisque YouTube reste inaccessible depuis Render. Dailymotion reste tenté en dernier recours.
+    5. **Optimisation de la latence (correctif « 6-7 minutes »)** : les métadonnées YouTube passent désormais par un **chemin rapide** (recherche HTML YouTube ou oEmbed/watch HTML, ~1-2 s, avec caches) avant tout lancement de `yt-dlp` ; le téléchargement fait une **course parallèle** entre la source alternative (SoundCloud/PeerTube, ~2-10 s) et `yt-dlp` (une seule stratégie). Après un blocage anti-bot détecté, `yt-dlp` est mis en pause **1 heure** et un seul test en arrière-plan est autorisé à la fois ; les secours Invidious/Piped/Cobalt sont limités à 15 s puis désactivés 30 min en cas d'échec. Résultat mesuré : `.play` en ~5-6 s (au lieu de 6-7 min) et `.video` en ~9-11 s.
+    6. **Secours Invidious / Piped / Cobalt (optionnels)** : si les sources alternatives échouent, le bot essaie encore Invidious (`INVIDIOUS_API_URL`, défaut `invidious.darkness.services` puis `yt.chocolatemoo53.com`), Piped (`PIPED_API_URL`) puis Cobalt (`COBALT_API_URL` + éventuel `COBALT_API_KEY`) si configurés, avec un plafond de 15 s. Ces services publics sont actuellement inutilisables depuis Render (403/forbidden/instances mortes), mais restent disponibles si vous hébergez la vôtre.
+    7. `YTDLP_FORCE_IPV4=true` peut aider si l'IPv6 du serveur est signalée ; `YTDLP_DEBUG=true` affiche le détail des erreurs dans les logs Render ; les logs `[SoundCloud]`, `[PeerTube]`, `[Dailymotion]`, `[YouTube]` et `[Invidious]` indiquent la source, la taille et la durée de chaque téléchargement.
 - **`.chatbot on|off|pm|gc|all`** : active le chatbot **agent** :
   - **Configuration recommandée** : deux fournisseurs gratuits au choix via `AI_PROVIDER` et la même clé `AI_API_KEY` :
     - **Gemini** (`AI_PROVIDER=gemini`) : clé **gratuite** sur [aistudio.google.com/apikey](https://aistudio.google.com/apikey) (commence souvent par `AQ.` ou `AIza...`). Le bot utilise l'API OpenAI-compatible de Google (`https://generativelanguage.googleapis.com/v1beta/openai`) et choisit automatiquement un modèle disponible dans la liste live `/models` (défaut rapide : `gemini-flash-lite-latest`, surchargeable via `AI_MODEL`). Les anciens modèles (`gemini-2.0-flash`, `gemini-2.5-flash`…) peuvent renvoyer 404 pour les nouveaux comptes : le bot passe au suivant sans bloquer.
@@ -291,6 +292,22 @@ Toutes les commandes IA passent par le module partagé `lib/ai.js` et le fournis
 | `.dalle` | image | Pollinations Image (sans clé) |
 
 Chaque modèle est surchargeable par `AI_MODEL_GPT`, `AI_MODEL_COPILOT`, etc. Un basculement automatique vers les modèles de secours et Pollinations (et une reprise sans outils en cas de refus des outils) est intégré via `lib/ai.js`.
+
+### 🧰 Nouvelles commandes utilitaires (sans clé API)
+
+Fichier : `cmd/UtilitairesPlus.js`. Toutes fonctionnent sans clé ni compte et sans dépendance payante.
+
+| Commande | Alias | Rôle |
+|---|---|---|
+| `.calcul` | `.calc`, `.math` | Calculatrice sûre (sans `eval`) : `+ - * / % ^`, parenthèses, `sqrt`, `abs`, `sin`, `cos`, `tan`, `log`, `ln`, `exp`, `pi`, `e`. Ex. `.calcul 12*(3+4)/2` |
+| `.devise` | `.devises` | Conversion de devises en temps réel (Frankfurter puis open.er-api). Ex. `.devise 100 EUR USD`, `.devise 50 USD en EUR` |
+| `.heure` | `.horloge` | Heure locale d'une ville via géocodage Open-Meteo. Ex. `.heure Paris` (sans argument : heure UTC) |
+| `.rappel` | `.minuteur` | Rappel programmé dans la discussion, envoie un message via le bot. Ex. `.rappel 10m Sortir le poulet`, `.rappel 1h30 Réunion` (max 24 h) |
+| `.rappels` | — | Liste les rappels actifs de la discussion avec le temps restant |
+| `.annulerrappel` | `.delrappel` | Annule un rappel par son numéro. Ex. `.annulerrappel 1` |
+| `.raccourcir` | `.short`, `.raccourci` | Raccourcit une URL (is.gd, repli TinyURL). Ex. `.raccourcir https://exemple.com/page` |
+| `.dico` | `.definition` | Définition française d'un mot (Wiktionnaire, repli Wikipédia si limite de requêtes). Ex. `.dico ordinateur` |
+| `.actu` | `.actualites`, `.news` | 5 dernières actualités sur un sujet (Google News RSS, sans clé). Ex. `.actu technologie` |
 
 ### 🔐 Sécurité
 

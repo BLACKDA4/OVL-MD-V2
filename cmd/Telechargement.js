@@ -34,7 +34,14 @@ async function sendYoutube(jid, sock, { arg, ms, repondre, msg_Repondu }, format
     await repondre(format === 'audio' ? '🎵 Téléchargement en cours...' : '🎬 Téléchargement en cours...');
 
     const altSource = ['soundcloud', 'peertube', 'dailymotion'].includes(info.source) ? info.source : '';
-    const result = await ytdlFetch(meta.url || query, format, { title: meta.title, preferAlt: altSource });
+    const parseDuration = (d) => {
+      if (typeof d === 'number' && Number.isFinite(d)) return d;
+      const parts = String(d || '').split(':').map((x) => parseInt(x, 10));
+      if (!parts.length || parts.some((x) => !Number.isFinite(x))) return 0;
+      if (parts.length === 1) return parseFloat(String(d).replace(',', '.')) || 0;
+      return parts.reduce((acc, n) => acc * 60 + n, 0);
+    };
+    const result = await ytdlFetch(meta.url || query, format, { title: meta.title, preferAlt: altSource, duration: parseDuration(meta.duration) });
     const sourceNames = { soundcloud: 'SoundCloud', peertube: 'PeerTube', dailymotion: 'Dailymotion' };
     const sourceLabel = sourceNames[result.source] || '';
     const extraCaption = sourceLabel ? `\n\n🌐 Source : ${sourceLabel}` : '';
